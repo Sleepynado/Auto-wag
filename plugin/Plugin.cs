@@ -1,0 +1,313 @@
+using System.Diagnostics;
+using AutoTailWag.Native;
+using AutoTailWag.Services;
+using AutoTailWag.UI;
+using Dalamud.Game.ClientState.Objects.Enums;
+using Dalamud.Game.Command;
+using Dalamud.Hooking;
+using Dalamud.Interface.Windowing;
+using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.Graphics.Render;
+
+namespace AutoTailWag;
+
+public sealed class Plugin : IDalamudPlugin
+{
+    private const string Command = "/autotailwag";
+    private const string UpdateAnimationsSignature = "E8 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? 48 8B 6C 24 58";
+    private const string RenderSignature = "E8 ?? ?? ?? ?? 48 81 C3 ?? ?? ?? ?? BF ?? ?? ?? ?? 33 ED";
+
+    private readonly IDalamudPluginInterface pluginInterface;
+    private readonly ICommandManager commandManager;
+    private readonly IFramework framework;
+    private readonly IObjectTable objects;
+    private readonly IPluginLog log;
+    private readonly WindowSystem windows = new("AutoTailWag");
+    private readonly ConfigWindow configWindow;
+    private readonly PenumbraGate penumbra;
+    private readonly PetDetector detector;
+    private readonly TailWagger wagger = new();
+    private readonly Stopwatch clock = Stopwatch.StartNew();
+    private readonly Dictionary<nint, TouchState> lastTouches = [];
+    private Hook<UpdateAnimationsDelegate>? updateHook;
+    private Hook<RenderDelegate>? renderHook;
+    private float lastApplyTime;
+    private float lastDetectTime;
+    private bool appliedThisFrame;
+    private bool poseFresh = true;
+    private bool detectedThisFrame;
+
+    private unsafe delegate void UpdateAnimationsDelegate(Skeleton* first, float deltaTime);
+
+    private delegate nint RenderDelegate(nint a1, nint a2, nint a3, int a4);
+
+    public Plugin(
+        IDalamudPluginInterface pluginInterface,
+        ICommandManager commandManager,
+        IFramework framework,
+        IObjectTable objects,
+        IGameInteropProvider interop,
+        ISigScanner scanner,
+        IPluginLog log)
+    {
+        this.pluginInterface = pluginInterface;
+        this.commandManager = commandManager;
+        this.framework = framework;
+        this.objects = objects;
+        this.log = log;
+
+        Configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        Configuration.Initialize(pluginInterface);
+        try
+        {
+            penumbra = new PenumbraGate(pluginInterface, log);
+        }
+        catch (Exception ex)
+        {
+            log.Warning(ex, "Penumbra could not be reached, so tail wagging will use the plugin settings.");
+            Configuration.RequirePenumbraMod = false;
+            penumbra = PenumbraGate.Unavailable(log);
+        }
+        detector = new PetDetector(objects);
+        configWindow = new ConfigWindow(this);
+        windows.AddWindow(configWindow);
+
+        commandManager.AddHandler(Command, new CommandInfo(OnCommand)
+        {
+            HelpMessage = "Open Auto Tail Wag settings.",
+        });
+
+        pluginInterface.UiBuilder.Draw += OnDraw;
+        pluginInterface.UiBuilder.OpenConfigUi += ToggleConfig;
+        pluginInterface.UiBuilder.OpenMainUi += ToggleConfig;
+        framework.Update += OnFramework;
+
+        TryHook(interop, scanner);
+        log.Information("Auto Tail Wag loaded.");
+    }
+
+    public Configuration Configuration { get; }
+
+    public string PenumbraStatus => penumbra.Status;
+
+    public string LastTouchStatus { get; private set; } = "No pet or kiss right now.";
+
+    public string LastTailStatus { get; private set; } = "Tail bones have not been checked yet.";
+
+    public void Dispose()
+    {
+        framework.Update -= OnFramework;
+        pluginInterface.UiBuilder.Draw -= OnDraw;
+        pluginInterface.UiBuilder.OpenConfigUi -= ToggleConfig;
+        pluginInterface.UiBuilder.OpenMainUi -= ToggleConfig;
+        commandManager.RemoveHandler(Command);
+        windows.RemoveAllWindows();
+        updateHook?.Disable();
+        updateHook?.Dispose();
+        renderHook?.Disable();
+        renderHook?.Dispose();
+        Configuration.Save();
+    }
+
+    private void OnCommand(string command, string args) => ToggleConfig();
+
+    private void ToggleConfig() => configWindow.Toggle();
+
+    private void OnFramework(IFramework framework)
+    {
+        appliedThisFrame = false;
+        poseFresh = true;
+        detectedThisFrame = false;
+        if (renderHook == null && updateHook == null)
+            ApplyWags();
+    }
+
+    private void OnDraw()
+    {
+        windows.Draw();
+        DetectTouches();
+    }
+
+    private unsafe void TryHook(IGameInteropProvider interop, ISigScanner scanner)
+    {
+        try
+        {
+            var address = ResolveCall(scanner, UpdateAnimationsSignature);
+            if (address == nint.Zero)
+            {
+                log.Warning("Could not find the animation update, so tail wagging will use the bone render update.");
+            }
+            else
+            {
+                updateHook = interop.HookFromAddress<UpdateAnimationsDelegate>(address, OnUpdateAnimations);
+                updateHook.Enable();
+            }
+        }
+        catch (Exception ex)
+        {
+            log.Warning(ex, "Animation hook failed, so tail wagging will run on the framework tick.");
+            updateHook = null;
+        }
+
+        try
+        {
+            var renderAddress = ResolveCall(scanner, RenderSignature);
+            if (renderAddress == nint.Zero)
+            {
+                log.Warning("Could not find the bone render update, so pets will be checked while the UI draws.");
+                return;
+            }
+
+            renderHook = interop.HookFromAddress<RenderDelegate>(renderAddress, OnRender);
+            renderHook.Enable();
+        }
+        catch (Exception ex)
+        {
+            log.Warning(ex, "Bone render hook failed, so pets will be checked while the UI draws.");
+            renderHook = null;
+        }
+    }
+
+    private nint OnRender(nint a1, nint a2, nint a3, int a4)
+    {
+        ApplyWags();
+        var result = renderHook!.Original(a1, a2, a3, a4);
+        DetectTouches();
+        return result;
+    }
+
+    private unsafe void OnUpdateAnimations(Skeleton* first, float deltaTime)
+    {
+        updateHook!.Original(first, deltaTime);
+        poseFresh = true;
+        if (renderHook == null)
+            ApplyWags();
+    }
+
+    private void ApplyWags()
+    {
+        if (appliedThisFrame && !poseFresh)
+            return;
+
+        var advance = !appliedThisFrame;
+        appliedThisFrame = true;
+        poseFresh = false;
+
+        try
+        {
+            var now = (float)clock.Elapsed.TotalSeconds;
+            var dt = lastApplyTime > 0f ? Math.Clamp(now - lastApplyTime, 0.001f, 0.05f) : 1f / 60f;
+            if (advance)
+                lastApplyTime = now;
+            penumbra.Probe();
+
+            var alive = new HashSet<nint>();
+            foreach (var obj in objects)
+            {
+                if (obj == null || obj.Address == 0)
+                    continue;
+                if (obj.ObjectKind is not (ObjectKind.Pc or ObjectKind.BattleNpc or ObjectKind.EventNpc))
+                    continue;
+                if (!SkeletonReader.IsCharacter(obj.Address))
+                    continue;
+                if (!SkeletonReader.TryRead(obj.Address, out var skeleton) || skeleton == null)
+                    continue;
+
+                alive.Add(obj.Address);
+                var tune = penumbra.TuneFor(obj.ObjectIndex, Configuration);
+                lastTouches.TryGetValue(obj.Address, out var touch);
+                if (!tune.Enabled)
+                    touch = TouchState.None;
+                var wagging = wagger.Apply(obj.Address, skeleton, touch, tune, dt, now, advance);
+
+                if (objects.LocalPlayer?.Address == obj.Address)
+                {
+                    if (!wagger.HasTail(skeleton))
+                        LastTailStatus = "No tail bones found on this character.";
+                    else if (wagging)
+                        LastTailStatus = "Tail bones found. Wagging.";
+                    else
+                        LastTailStatus = "Tail bones found.";
+                }
+            }
+
+            detector.ForgetGone(alive);
+            wagger.ForgetGone(alive);
+            foreach (var key in lastTouches.Keys.Where(k => !alive.Contains(k)).ToList())
+                lastTouches.Remove(key);
+        }
+        catch (Exception ex)
+        {
+            log.Debug(ex, "Tail wag update failed.");
+        }
+    }
+
+    private void DetectTouches()
+    {
+        if (detectedThisFrame)
+            return;
+        detectedThisFrame = true;
+
+        try
+        {
+            var now = (float)clock.Elapsed.TotalSeconds;
+            var dt = lastDetectTime > 0f ? Math.Clamp(now - lastDetectTime, 0.001f, 0.05f) : 1f / 60f;
+            lastDetectTime = now;
+            penumbra.Probe();
+
+            var localTouched = false;
+            foreach (var obj in objects)
+            {
+                if (obj == null || obj.Address == 0)
+                    continue;
+                if (obj.ObjectKind is not (ObjectKind.Pc or ObjectKind.BattleNpc or ObjectKind.EventNpc))
+                    continue;
+                if (!SkeletonReader.IsCharacter(obj.Address))
+                    continue;
+                if (!SkeletonReader.TryRead(obj.Address, out var skeleton) || skeleton == null)
+                    continue;
+
+                var tune = penumbra.TuneFor(obj.ObjectIndex, Configuration);
+                var touch = tune.Enabled
+                    ? detector.Measure(obj, skeleton, Configuration, tune, dt)
+                    : TouchState.None;
+                lastTouches[obj.Address] = touch;
+
+                if (touch.Active && objects.LocalPlayer?.Address == obj.Address)
+                {
+                    localTouched = true;
+                    LastTouchStatus = touch.LipKissed
+                        ? "Kissed on the lips: fast wag."
+                        : touch.Kissed
+                            ? "Kissed: slow wag."
+                            : touch.Intensity > 0.2f
+                                ? "Hand moving on the head: faster wag."
+                                : "Hand resting on the head: slow wag.";
+                }
+            }
+
+            if (!localTouched)
+                LastTouchStatus = "No pet or kiss right now.";
+        }
+        catch (Exception ex)
+        {
+            log.Debug(ex, "Pet detection failed.");
+        }
+    }
+
+    private static nint ResolveCall(ISigScanner scanner, string signature)
+    {
+        if (!scanner.TryScanText(signature, out var address) || address == nint.Zero)
+            return nint.Zero;
+
+        unsafe
+        {
+            var ptr = (byte*)address;
+            if (*ptr != 0xE8)
+                return address;
+            var relative = *(int*)(ptr + 1);
+            return address + 5 + relative;
+        }
+    }
+}

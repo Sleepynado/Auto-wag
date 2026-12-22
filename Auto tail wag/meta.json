@@ -1,0 +1,79 @@
+{
+  "FileVersion": 4,
+  "Identifier": "c4a91e27-6b58-4f0d-9d3a-7e2c1b8f4a60",
+  "LastWrite": "2026-12-22T21:40:00.0000000Z",
+  "Name": "Auto tail wag",
+  "Author": "Local build",
+  "Description": "Turns on automatic tail wagging when a head is petted, including your own, or when someone kisses with Slappy. A resting hand gives a slow wag. A moving hand, or a kiss on the lips, makes the tail wag faster. Needs the Auto Tail Wag plugin.",
+  "Version": "1.2.0",
+  "Website": "",
+  "ModTags": [
+    "tail",
+    "animation",
+    "roleplay",
+    "slappy"
+  ],
+  "DefaultData": {
+    "Files": {},
+    "Manipulations": [],
+    "FileSwaps": {}
+  },
+  "Groups": [
+    {
+      "Type": "Single",
+      "Name": "Head pets and kisses",
+      "Description": "On: the tail wags when the top of the head is petted, including by this character's own hand, or when this character is kissed. Off: this character's tail stays as it is.",
+      "DefaultSettings": 0,
+      "Options": [
+        {
+          "Name": "On",
+          "Description": "Wag when the top of the head is petted, including by this character's own hand, or when kissed."
+        },
+        {
+          "Name": "Off",
+          "Description": "Leave the tail alone."
+        }
+      ]
+    },
+    {
+      "Type": "Single",
+      "Name": "Slow wag",
+      "Description": "How the tail moves while a hand is resting on the head.",
+      "DefaultSettings": 1,
+      "Options": [
+        {
+          "Name": "Gentle",
+          "Description": "A small, quiet wag."
+        },
+        {
+          "Name": "Nice and slow",
+          "Description": "A clear, easy wag."
+        },
+        {
+          "Name": "Wide",
+          "Description": "A slower wag with a wider sweep."
+        }
+      ]
+    },
+    {
+      "Type": "Single",
+      "Name": "Fast wag",
+      "Description": "How the tail moves while the hand is stroking, or while the lips are kissed.",
+      "DefaultSettings": 1,
+      "Options": [
+        {
+          "Name": "Lively",
+          "Description": "A quicker wag, still fairly small."
+        },
+        {
+          "Name": "Intense",
+          "Description": "A fast, happy wag."
+        },
+        {
+          "Name": "Very intense",
+          "Description": "The fastest, widest wag."
+        }
+      ]
+    }
+  ]
+}
