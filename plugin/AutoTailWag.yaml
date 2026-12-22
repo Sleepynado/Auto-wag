@@ -1,15 +1,15 @@
 name: Auto Tail Wag
 author: Local build
-punchline: Tail wags when a head is petted or kissed with Slappy.
+punchline: Tail wags for Slappy pets, kisses, and hugs.
 description: |
   Works with the Auto tail wag Penumbra mod.
-  When a hand rests on the top of a head, the tail wags slowly.
-  When the hand moves, or the lips are kissed, the tail wags faster.
-  Any other Slappy kiss starts a slow wag.
+  Head pets, kisses, and hugs can each wag at Omit, Slow, Normal, or Hyped.
+  A livelier wag also lifts the tail.
+  The person who starts a kiss wags too.
   Petting your own head works too.
   Enable the Penumbra mod, then load this plugin.
-assembly_version: 1.3.1.0
-testing_assembly_version: 1.3.1.0
+assembly_version: 1.4.0.0
+testing_assembly_version: 1.4.0.0
 dalamud_api_level: 15
 applicable_version: any
 load_required_state: 0
@@ -23,6 +23,11 @@ tags:
   - penumbra
   - slappy
 changelog: |
+  1.4.0
+  - Wags are wider, and a livelier wag lifts the tail.
+  - The person who starts a kiss wags too.
+  - Being hugged can start a wag.
+  - Kissing, a resting hand, petting, and hugging each have Omit, Slow, Normal, and Hyped.
   1.3.1
   - Tail bones are posed just before the character is drawn, so the wag stays visible.
   1.3.0

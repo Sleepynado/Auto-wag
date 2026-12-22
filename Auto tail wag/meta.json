@@ -1,11 +1,11 @@
 {
   "FileVersion": 4,
   "Identifier": "c4a91e27-6b58-4f0d-9d3a-7e2c1b8f4a60",
-  "LastWrite": "2026-12-22T21:40:00.0000000Z",
+  "LastWrite": "2026-12-22T22:17:00.0000000Z",
   "Name": "Auto tail wag",
   "Author": "Local build",
-  "Description": "Turns on automatic tail wagging when a head is petted, including your own, or when someone kisses with Slappy. A resting hand gives a slow wag. A moving hand, or a kiss on the lips, makes the tail wag faster. Needs the Auto Tail Wag plugin.",
-  "Version": "1.2.0",
+  "Description": "Turns on automatic tail wagging for Slappy kisses, head pets, and hugs. Each reaction can be Omit, Slow, Normal, or Hyped. A livelier wag also lifts the tail. The person who starts a kiss wags too. Needs the Auto Tail Wag plugin.",
+  "Version": "1.4.0",
   "Website": "",
   "ModTags": [
     "tail",
@@ -21,58 +21,50 @@
   "Groups": [
     {
       "Type": "Single",
-      "Name": "Head pets and kisses",
-      "Description": "On: the tail wags when the top of the head is petted, including by this character's own hand, or when this character is kissed. Off: this character's tail stays as it is.",
-      "DefaultSettings": 0,
+      "Name": "Tail wag when kissing",
+      "Description": "How the tail reacts when this character kisses or is kissed.",
+      "DefaultSettings": 2,
       "Options": [
-        {
-          "Name": "On",
-          "Description": "Wag when the top of the head is petted, including by this character's own hand, or when kissed."
-        },
-        {
-          "Name": "Off",
-          "Description": "Leave the tail alone."
-        }
+        { "Name": "Omit", "Description": "Do not wag for kisses." },
+        { "Name": "Slow", "Description": "A slow wag." },
+        { "Name": "Normal", "Description": "A clear, lively wag." },
+        { "Name": "Hyped", "Description": "A wide, excited wag with the tail lifted." }
       ]
     },
     {
       "Type": "Single",
-      "Name": "Slow wag",
-      "Description": "How the tail moves while a hand is resting on the head.",
+      "Name": "Tail wag when hand resting on head",
+      "Description": "How the tail reacts while a hand rests on the top of the head.",
       "DefaultSettings": 1,
       "Options": [
-        {
-          "Name": "Gentle",
-          "Description": "A small, quiet wag."
-        },
-        {
-          "Name": "Nice and slow",
-          "Description": "A clear, easy wag."
-        },
-        {
-          "Name": "Wide",
-          "Description": "A slower wag with a wider sweep."
-        }
+        { "Name": "Omit", "Description": "Do not wag for a resting hand." },
+        { "Name": "Slow", "Description": "A slow wag." },
+        { "Name": "Normal", "Description": "A clear, lively wag." },
+        { "Name": "Hyped", "Description": "A wide, excited wag with the tail lifted." }
       ]
     },
     {
       "Type": "Single",
-      "Name": "Fast wag",
-      "Description": "How the tail moves while the hand is stroking, or while the lips are kissed.",
-      "DefaultSettings": 1,
+      "Name": "Tail wag when hand petting head",
+      "Description": "How the tail reacts while a hand is moving on the top of the head.",
+      "DefaultSettings": 2,
       "Options": [
-        {
-          "Name": "Lively",
-          "Description": "A quicker wag, still fairly small."
-        },
-        {
-          "Name": "Intense",
-          "Description": "A fast, happy wag."
-        },
-        {
-          "Name": "Very intense",
-          "Description": "The fastest, widest wag."
-        }
+        { "Name": "Omit", "Description": "Do not wag for petting." },
+        { "Name": "Slow", "Description": "A slow wag." },
+        { "Name": "Normal", "Description": "A clear, lively wag." },
+        { "Name": "Hyped", "Description": "A wide, excited wag with the tail lifted." }
+      ]
+    },
+    {
+      "Type": "Single",
+      "Name": "Tail wag when hugging",
+      "Description": "How the tail reacts when this character is hugged.",
+      "DefaultSettings": 2,
+      "Options": [
+        { "Name": "Omit", "Description": "Do not wag for hugs." },
+        { "Name": "Slow", "Description": "A slow wag." },
+        { "Name": "Normal", "Description": "A clear, lively wag." },
+        { "Name": "Hyped", "Description": "A wide, excited wag with the tail lifted." }
       ]
     }
   ]

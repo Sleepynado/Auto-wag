@@ -56,12 +56,15 @@ internal sealed class TailWagger
             return false;
 
         var amplitude = Lerp(tune.SlowAmplitude, tune.FastAmplitude, state.Intensity) * state.Weight;
+        var lift = Lerp(8f, 26f, state.Intensity) * state.Weight;
         var wrote = false;
         foreach (var partial in skeleton.Partials)
         {
             var chain = TailChain(partial);
             if (chain.Count == 0)
                 continue;
+
+            RaiseTail(partial, chain, lift);
 
             var partialWrote = false;
             for (var i = 0; i < chain.Count; i++)
@@ -71,10 +74,13 @@ internal sealed class TailWagger
                     continue;
 
                 var along = chain.Count == 1 ? 1f : i / (float)(chain.Count - 1);
-                var yaw = MathF.Sin(state.Phase - along * 0.85f) * amplitude * (0.35f + 0.65f * along);
-                var roll = MathF.Sin(state.Phase * 0.5f - along) * amplitude * 0.18f * along;
+                var yaw = MathF.Sin(state.Phase - along * 0.95f) * amplitude * (0.42f + 0.78f * along);
+                yaw += MathF.Sin(state.Phase * 1.7f - along * 1.3f) * amplitude * 0.16f * along * state.Intensity;
+                var roll = MathF.Sin(state.Phase * 0.55f - along) * amplitude * 0.22f * along;
+                var bounce = MathF.Sin(state.Phase * 2f - along) * lift * 0.18f * along;
                 var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw * MathF.PI / 180f)
-                    * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, roll * MathF.PI / 180f);
+                    * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, roll * MathF.PI / 180f)
+                    * Quaternion.CreateFromAxisAngle(Vector3.UnitX, bounce * MathF.PI / 180f);
                 RotateSubtree(partial, index, pivot, turn);
                 partialWrote = true;
             }
@@ -93,6 +99,34 @@ internal sealed class TailWagger
     {
         foreach (var key in states.Keys.Where(k => !alive.Contains(k)).ToList())
             states.Remove(key);
+    }
+
+    private static void RaiseTail(PartialPose partial, List<int> chain, float liftDegrees)
+    {
+        if (liftDegrees < 0.2f || chain.Count == 0)
+            return;
+        if (!partial.TryModel(chain[0], out var pivot, out _))
+            return;
+
+        var tipIndex = chain[^1];
+        if (!partial.TryModel(tipIndex, out var tip, out _))
+            tip = pivot + Vector3.UnitZ;
+
+        var along = tip - pivot;
+        if (along.LengthSquared() < 0.0001f)
+            along = Vector3.UnitZ;
+
+        var axis = Vector3.Cross(along, Vector3.UnitY);
+        if (axis.LengthSquared() < 0.0001f)
+            axis = Vector3.UnitX;
+        axis = Vector3.Normalize(axis);
+
+        var angle = liftDegrees * MathF.PI / 180f;
+        var raised = pivot + Vector3.Transform(tip - pivot, Quaternion.CreateFromAxisAngle(axis, angle));
+        if (raised.Y < tip.Y)
+            angle = -angle;
+
+        RotateSubtree(partial, chain[0], pivot, Quaternion.CreateFromAxisAngle(axis, angle));
     }
 
     private static List<int> TailChain(PartialPose partial)

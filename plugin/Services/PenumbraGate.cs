@@ -171,19 +171,23 @@ internal sealed class PenumbraGate
 
 internal readonly record struct ModTune(
     bool Enabled,
-    bool Pets,
-    bool Kisses,
+    WagLevel Kiss,
+    WagLevel Rest,
+    WagLevel Pet,
+    WagLevel Hug,
     float SlowFrequency,
     float FastFrequency,
     float SlowAmplitude,
     float FastAmplitude)
 {
-    public static ModTune Disabled { get; } = new(false, false, false, 0, 0, 0, 0);
+    public static ModTune Disabled { get; } = new(false, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, 0, 0, 0, 0);
 
     public static ModTune Default(Configuration config) => new(
         config.Enabled,
-        config.ReactToPets,
-        config.ReactToKisses,
+        config.KissWag,
+        config.RestWag,
+        config.PetWag,
+        config.HugWag,
         config.SlowFrequency,
         config.FastFrequency,
         config.SlowAmplitude,
@@ -197,33 +201,28 @@ internal readonly record struct ModTune(
         if (Has(options, "Head pets and kisses", "Off"))
             return Disabled;
 
-        var slowAmp = config.SlowAmplitude;
-        var fastAmp = config.FastAmplitude;
-        var slowFreq = config.SlowFrequency;
-        var fastFreq = config.FastFrequency;
+        var kiss = ReadLevel(options, "Tail wag when kissing", config.KissWag);
+        var rest = ReadLevel(options, "Tail wag when hand resting on head", config.RestWag);
+        var pet = ReadLevel(options, "Tail wag when hand petting head", config.PetWag);
+        var hug = ReadLevel(options, "Tail wag when hugging", config.HugWag);
+        var enabled = kiss != WagLevel.Omit || rest != WagLevel.Omit || pet != WagLevel.Omit || hug != WagLevel.Omit;
+        return new ModTune(
+            enabled,
+            kiss,
+            rest,
+            pet,
+            hug,
+            config.SlowFrequency,
+            config.FastFrequency,
+            config.SlowAmplitude,
+            config.FastAmplitude);
+    }
 
-        if (Has(options, "Slow wag", "Gentle"))
-        {
-            slowAmp *= 0.7f;
-            slowFreq *= 0.85f;
-        }
-        else if (Has(options, "Slow wag", "Wide"))
-        {
-            slowAmp *= 1.35f;
-        }
-
-        if (Has(options, "Fast wag", "Lively"))
-        {
-            fastAmp *= 0.8f;
-            fastFreq *= 0.9f;
-        }
-        else if (Has(options, "Fast wag", "Very intense"))
-        {
-            fastAmp *= 1.25f;
-            fastFreq *= 1.15f;
-        }
-
-        return new ModTune(true, config.ReactToPets, config.ReactToKisses, slowFreq, fastFreq, slowAmp, fastAmp);
+    private static WagLevel ReadLevel(IReadOnlyDictionary<string, List<string>> options, string group, WagLevel fallback)
+    {
+        if (!options.TryGetValue(group, out var selected) || selected.Count == 0)
+            return fallback;
+        return WagLevels.Parse(selected[0], fallback);
     }
 
     private static bool Has(IReadOnlyDictionary<string, List<string>> options, string group, string option)

@@ -91,7 +91,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public string PenumbraStatus => penumbra.Status;
 
-    public string LastTouchStatus { get; private set; } = "No pet or kiss right now.";
+    public string LastTouchStatus { get; private set; } = "No pet, kiss, or hug right now.";
 
     public string LastTailStatus { get; private set; } = "Tail bones have not been checked yet.";
 
@@ -277,23 +277,39 @@ public sealed class Plugin : IDalamudPlugin
                 if (touch.Active && objects.LocalPlayer?.Address == obj.Address)
                 {
                     localTouched = true;
-                    LastTouchStatus = touch.LipKissed
-                        ? "Kissed on the lips: fast wag."
-                        : touch.Kissed
-                            ? "Kissed: slow wag."
-                            : touch.Intensity > 0.2f
-                                ? "Hand moving on the head: faster wag."
-                                : "Hand resting on the head: slow wag.";
+                    LastTouchStatus = StatusFor(touch);
                 }
             }
 
             if (!localTouched)
-                LastTouchStatus = "No pet or kiss right now.";
+                LastTouchStatus = "No pet, kiss, or hug right now.";
         }
         catch (Exception ex)
         {
             log.Debug(ex, "Pet detection failed.");
         }
+    }
+
+    private static string StatusFor(TouchState touch)
+    {
+        var pace = touch.Level switch
+        {
+            WagLevel.Slow => "slow wag",
+            WagLevel.Hyped => "hyped wag",
+            _ => "normal wag",
+        };
+
+        if (touch.Hugged)
+            return $"Being hugged: {pace}.";
+        if (touch.Kissing && touch.Kissed)
+            return $"Kissing: {pace}.";
+        if (touch.Kissing)
+            return $"Kissing: {pace}.";
+        if (touch.Kissed)
+            return $"Kissed: {pace}.";
+        if (touch.Petting)
+            return $"Hand petting the head: {pace}.";
+        return $"Hand resting on the head: {pace}.";
     }
 
     private static nint ResolveCall(ISigScanner scanner, string signature)
