@@ -8,11 +8,12 @@ namespace AutoTailWag.UI;
 internal sealed class ConfigWindow : Window
 {
     private readonly Plugin plugin;
+    private string sharePaste = string.Empty;
 
     public ConfigWindow(Plugin plugin) : base("Auto Tail Wag###AutoTailWagConfig")
     {
         this.plugin = plugin;
-        Size = new Vector2(440, 620);
+        Size = new Vector2(440, 720);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
         {
@@ -81,6 +82,43 @@ internal sealed class ConfigWindow : Window
             width => config.HypedWidth = width,
             lift => config.HypedLift = lift,
             scale);
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+        ImGui.TextUnformatted("Share settings");
+        ImGui.Spacing();
+        ImGui.TextWrapped("Copy your share link and send it to a friend. They can target your character, paste the link, and apply it. This stores a snapshot. If you change your settings later, send a new link.");
+        ImGui.Spacing();
+        if (ImGui.Button("Copy my share link", new Vector2(-1, 0)))
+        {
+            ImGui.SetClipboardText(plugin.CreateShareLink());
+            plugin.CopyShareLink();
+        }
+
+        ImGui.Spacing();
+        DrawStatus(plugin.TargetLabel);
+        ImGui.SetNextItemWidth(-1);
+        ImGui.InputText("##SharePaste", ref sharePaste, 2048);
+        if (ImGui.Button("Apply share link to target", new Vector2(-1, 0)))
+            plugin.ApplyShareLinkToTarget(sharePaste);
+
+        ImGui.Spacing();
+        DrawStatus(plugin.LastShareStatus);
+
+        if (config.SharedProfiles.Count > 0)
+        {
+            ImGui.Spacing();
+            ImGui.TextUnformatted("Saved character settings");
+            ImGui.Spacing();
+            foreach (var key in config.SharedProfiles.Keys.ToList())
+            {
+                ImGui.TextUnformatted(key);
+                ImGui.SameLine();
+                if (ImGui.SmallButton($"Remove##{key}"))
+                    plugin.RemoveSharedProfile(key);
+            }
+        }
     }
 
     private static void DrawStatus(string text)
@@ -114,8 +152,12 @@ internal sealed class ConfigWindow : Window
         Action<float> setLift,
         float scale)
     {
+        ImGui.PushID(title);
         if (!ImGui.CollapsingHeader(title))
+        {
+            ImGui.PopID();
             return;
+        }
 
         ImGui.Indent(8f * scale);
         Slider("Wag speed", speed, 0.3f, 7f, setSpeed);
@@ -123,6 +165,7 @@ internal sealed class ConfigWindow : Window
         Slider("Tail height", lift, 0f, 40f, setLift);
         ImGui.Unindent(8f * scale);
         ImGui.Spacing();
+        ImGui.PopID();
     }
 
     private void Slider(string label, float value, float min, float max, Action<float> set)

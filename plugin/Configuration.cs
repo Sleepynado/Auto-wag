@@ -32,6 +32,7 @@ public sealed class Configuration : IPluginConfiguration
     public float FastAmplitude { get; set; } = 48f;
     public float RestSpeed { get; set; } = 0.045f;
     public float FastSpeed { get; set; } = 0.28f;
+    public Dictionary<string, SharedWagSettings> SharedProfiles { get; set; } = [];
 
     [NonSerialized]
     private IDalamudPluginInterface? pluginInterface;
@@ -39,6 +40,7 @@ public sealed class Configuration : IPluginConfiguration
     public void Initialize(IDalamudPluginInterface pi)
     {
         pluginInterface = pi;
+        SharedProfiles ??= [];
         if (Version >= 4)
             return;
 

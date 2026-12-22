@@ -168,6 +168,18 @@ internal readonly record struct ModTune(
         config.StyleFor(WagLevel.Normal),
         config.StyleFor(WagLevel.Hyped));
 
+    public static ModTune FromShared(SharedWagSettings settings) => new(
+        settings.Enabled,
+        settings.KissWag,
+        settings.RestWag,
+        settings.PetWag,
+        settings.HugWag,
+        settings.BreastWag,
+        settings.GroinWag,
+        settings.StyleFor(WagLevel.Slow),
+        settings.StyleFor(WagLevel.Normal),
+        settings.StyleFor(WagLevel.Hyped));
+
     public static ModTune FromOptions(Configuration config, IReadOnlyDictionary<string, List<string>> options)
     {
         if (!config.Enabled)

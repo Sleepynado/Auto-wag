@@ -3,6 +3,7 @@ using AutoTailWag.Native;
 using AutoTailWag.Services;
 using AutoTailWag.UI;
 using Dalamud.Game.ClientState.Objects.Enums;
+using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Game.Command;
 using Dalamud.Hooking;
@@ -23,6 +24,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ICommandManager commandManager;
     private readonly IFramework framework;
     private readonly IObjectTable objects;
+    private readonly ITargetManager targets;
     private readonly IPluginLog log;
     private readonly WindowSystem windows = new("AutoTailWag");
     private readonly ConfigWindow configWindow;
@@ -48,6 +50,7 @@ public sealed class Plugin : IDalamudPlugin
         ICommandManager commandManager,
         IFramework framework,
         IObjectTable objects,
+        ITargetManager targets,
         IGameInteropProvider interop,
         ISigScanner scanner,
         IPluginLog log)
@@ -56,6 +59,7 @@ public sealed class Plugin : IDalamudPlugin
         this.commandManager = commandManager;
         this.framework = framework;
         this.objects = objects;
+        this.targets = targets;
         this.log = log;
 
         Configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
@@ -95,6 +99,53 @@ public sealed class Plugin : IDalamudPlugin
     public string LastTouchStatus { get; private set; } = "No pet, kiss, hug, or touch right now.";
 
     public string LastTailStatus { get; private set; } = "Tail bones have not been checked yet.";
+
+    public string LastShareStatus { get; private set; } = "Copy your share link, or paste a friend's link and apply it to your target.";
+
+    public string TargetLabel
+    {
+        get
+        {
+            var target = ShareTarget();
+            return target == null ? "No other player targeted." : $"Target: {target.Name}";
+        }
+    }
+
+    public string CreateShareLink() => ShareLink.Create(Configuration);
+
+    public void CopyShareLink()
+    {
+        LastShareStatus = "Share link copied. Send it to a friend so they can apply it to your character.";
+    }
+
+    public bool ApplyShareLinkToTarget(string text)
+    {
+        var target = ShareTarget();
+        if (target == null)
+        {
+            LastShareStatus = "Target another player first, then apply their share link.";
+            return false;
+        }
+
+        if (!ShareLink.TryParse(text, out var settings))
+        {
+            LastShareStatus = "That share link could not be read.";
+            return false;
+        }
+
+        Configuration.SharedProfiles[CharacterKey(target)] = settings;
+        Configuration.Save();
+        LastShareStatus = $"Applied share link to {target.Name}.";
+        return true;
+    }
+
+    public void RemoveSharedProfile(string key)
+    {
+        if (!Configuration.SharedProfiles.Remove(key))
+            return;
+        Configuration.Save();
+        LastShareStatus = "Removed that shared profile.";
+    }
 
     public void Dispose()
     {
@@ -295,10 +346,25 @@ public sealed class Plugin : IDalamudPlugin
     {
         if (objects.LocalPlayer?.Address == obj.Address)
             return ModTune.Default(Configuration);
+        if (obj is IPlayerCharacter player
+            && Configuration.SharedProfiles.TryGetValue(CharacterKey(player), out var shared))
+            return ModTune.FromShared(shared);
         if (obj.ObjectKind == ObjectKind.Pc)
             return ModTune.SharedDefault;
         return ModTune.Disabled;
     }
+
+    private IPlayerCharacter? ShareTarget()
+    {
+        if (targets.Target is not IPlayerCharacter player || player.Address == 0)
+            return null;
+        if (objects.LocalPlayer?.Address == player.Address)
+            return null;
+        return player;
+    }
+
+    internal static string CharacterKey(IPlayerCharacter player)
+        => $"{player.Name}@{player.HomeWorld.RowId}";
 
     private static string StatusFor(TouchState touch)
     {
