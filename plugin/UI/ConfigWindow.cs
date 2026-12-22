@@ -1,3 +1,4 @@
+using System.Numerics;
 using AutoTailWag.Services;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
@@ -11,31 +12,32 @@ internal sealed class ConfigWindow : Window
     public ConfigWindow(Plugin plugin) : base("Auto Tail Wag###AutoTailWagConfig")
     {
         this.plugin = plugin;
-        Size = new System.Numerics.Vector2(500, 560);
+        Size = new Vector2(440, 620);
         SizeCondition = ImGuiCond.FirstUseEver;
+        SizeConstraints = new WindowSizeConstraints
+        {
+            MinimumSize = new Vector2(340, 360),
+            MaximumSize = new Vector2(900, 1200),
+        };
     }
 
     public override void Draw()
     {
         var config = plugin.Configuration;
-        ImGui.TextWrapped("Tails wag for Slappy kisses, head pets, and hugs. A livelier wag also lifts the tail. The person who starts a kiss wags too.");
+        var scale = Math.Max(1f, ImGui.GetFontSize() / 17f);
+
+        ImGui.TextWrapped("Tails wag for Slappy kisses, head pets, and hugs. Choose how each reaction looks, then open Slow, Normal, or Hyped to set the motion.");
         ImGui.Spacing();
-        ImGui.TextWrapped(plugin.PenumbraStatus);
-        ImGui.TextWrapped(plugin.LastTouchStatus);
-        ImGui.TextWrapped(plugin.LastTailStatus);
+        DrawStatus(plugin.LastTouchStatus);
+        DrawStatus(plugin.LastTailStatus);
+        ImGui.Spacing();
         ImGui.Separator();
+        ImGui.Spacing();
 
         var enabled = config.Enabled;
         if (ImGui.Checkbox("Enable tail wagging", ref enabled))
         {
             config.Enabled = enabled;
-            config.Save();
-        }
-
-        var requireMod = config.RequirePenumbraMod;
-        if (ImGui.Checkbox("Only wag while the Auto tail wag Penumbra mod is enabled", ref requireMod))
-        {
-            config.RequirePenumbraMod = requireMod;
             config.Save();
         }
 
@@ -46,37 +48,91 @@ internal sealed class ConfigWindow : Window
             config.Save();
         }
 
-        ImGui.Separator();
-        Combo("Tail wag when kissing", config.KissWag, v => config.KissWag = v);
-        Combo("Tail wag when hand resting on head", config.RestWag, v => config.RestWag = v);
-        Combo("Tail wag when hand petting head", config.PetWag, v => config.PetWag = v);
-        Combo("Tail wag when hugging", config.HugWag, v => config.HugWag = v);
-
-        ImGui.Separator();
-        Slider("Slow wag speed", config.SlowFrequency, 0.4f, 2.4f, v => config.SlowFrequency = v);
-        Slider("Fast wag speed", config.FastFrequency, 1.8f, 6.5f, v => config.FastFrequency = v);
-        Slider("Slow wag size", config.SlowAmplitude, 8f, 40f, v => config.SlowAmplitude = v);
-        Slider("Fast wag size", config.FastAmplitude, 18f, 70f, v => config.FastAmplitude = v);
         ImGui.Spacing();
-        ImGui.TextWrapped("If the Penumbra mod is enabled, its Omit / Slow / Normal / Hyped options are used for that character.");
+        ImGui.Separator();
+        ImGui.Spacing();
+        ImGui.TextUnformatted("Reactions");
+        ImGui.Spacing();
+        Combo("Kissing", config.KissWag, v => config.KissWag = v);
+        Combo("Hand resting on head", config.RestWag, v => config.RestWag = v);
+        Combo("Hand petting head", config.PetWag, v => config.PetWag = v);
+        Combo("Hugging", config.HugWag, v => config.HugWag = v);
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+        ImGui.TextUnformatted("Wag styles");
+        ImGui.Spacing();
+
+        StyleSection("Slow", config.SlowSpeed, config.SlowWidth, config.SlowLift,
+            speed => config.SlowSpeed = speed,
+            width => config.SlowWidth = width,
+            lift => config.SlowLift = lift,
+            scale);
+        StyleSection("Normal", config.NormalSpeed, config.NormalWidth, config.NormalLift,
+            speed => config.NormalSpeed = speed,
+            width => config.NormalWidth = width,
+            lift => config.NormalLift = lift,
+            scale);
+        StyleSection("Hyped", config.HypedSpeed, config.HypedWidth, config.HypedLift,
+            speed => config.HypedSpeed = speed,
+            width => config.HypedWidth = width,
+            lift => config.HypedLift = lift,
+            scale);
+    }
+
+    private static void DrawStatus(string text)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.82f, 0.86f, 0.92f, 1f));
+        ImGui.TextWrapped(text);
+        ImGui.PopStyleColor();
     }
 
     private void Combo(string label, WagLevel value, Action<WagLevel> set)
     {
+        ImGui.TextUnformatted(label);
+        ImGui.SetNextItemWidth(-1);
         var current = (int)value;
-        if (ImGui.Combo(label, ref current, WagLevels.Names, WagLevels.Names.Length))
+        if (ImGui.Combo($"##{label}", ref current, WagLevels.Names, WagLevels.Names.Length))
         {
             set((WagLevel)current);
             plugin.Configuration.Save();
         }
+
+        ImGui.Spacing();
+    }
+
+    private void StyleSection(
+        string title,
+        float speed,
+        float width,
+        float lift,
+        Action<float> setSpeed,
+        Action<float> setWidth,
+        Action<float> setLift,
+        float scale)
+    {
+        if (!ImGui.CollapsingHeader(title))
+            return;
+
+        ImGui.Indent(8f * scale);
+        Slider("Wag speed", speed, 0.3f, 7f, setSpeed);
+        Slider("Left to right", width, 4f, 80f, setWidth);
+        Slider("Tail height", lift, 0f, 40f, setLift);
+        ImGui.Unindent(8f * scale);
+        ImGui.Spacing();
     }
 
     private void Slider(string label, float value, float min, float max, Action<float> set)
     {
-        if (ImGui.SliderFloat(label, ref value, min, max))
+        ImGui.TextUnformatted(label);
+        ImGui.SetNextItemWidth(-1);
+        if (ImGui.SliderFloat($"##{label}", ref value, min, max, "%.2f"))
         {
             set(value);
             plugin.Configuration.Save();
         }
+
+        ImGui.Spacing();
     }
 }

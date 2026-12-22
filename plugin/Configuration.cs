@@ -7,14 +7,23 @@ namespace AutoTailWag;
 [Serializable]
 public sealed class Configuration : IPluginConfiguration
 {
-    public int Version { get; set; } = 2;
+    public int Version { get; set; } = 3;
     public bool Enabled { get; set; } = true;
-    public bool RequirePenumbraMod { get; set; } = true;
+    public bool RequirePenumbraMod { get; set; }
     public bool IncludeNpcs { get; set; } = true;
     public WagLevel KissWag { get; set; } = WagLevel.Normal;
     public WagLevel RestWag { get; set; } = WagLevel.Slow;
     public WagLevel PetWag { get; set; } = WagLevel.Normal;
     public WagLevel HugWag { get; set; } = WagLevel.Normal;
+    public float SlowSpeed { get; set; } = 1.25f;
+    public float SlowWidth { get; set; } = 22f;
+    public float SlowLift { get; set; } = 8f;
+    public float NormalSpeed { get; set; } = 2.4f;
+    public float NormalWidth { get; set; } = 34f;
+    public float NormalLift { get; set; } = 16f;
+    public float HypedSpeed { get; set; } = 4.1f;
+    public float HypedWidth { get; set; } = 48f;
+    public float HypedLift { get; set; } = 26f;
     public float SlowFrequency { get; set; } = 1.25f;
     public float FastFrequency { get; set; } = 4.1f;
     public float SlowAmplitude { get; set; } = 22f;
@@ -28,20 +37,43 @@ public sealed class Configuration : IPluginConfiguration
     public void Initialize(IDalamudPluginInterface pi)
     {
         pluginInterface = pi;
-        if (Version >= 2)
+        if (Version >= 3)
             return;
 
-        Version = 2;
-        if (SlowAmplitude <= 14.5f)
-            SlowAmplitude = 22f;
-        if (FastAmplitude <= 30.5f)
-            FastAmplitude = 48f;
-        if (SlowFrequency <= 1.16f)
-            SlowFrequency = 1.25f;
-        if (FastFrequency <= 3.65f)
-            FastFrequency = 4.1f;
+        if (Version < 2)
+        {
+            if (SlowAmplitude <= 14.5f)
+                SlowAmplitude = 22f;
+            if (FastAmplitude <= 30.5f)
+                FastAmplitude = 48f;
+            if (SlowFrequency <= 1.16f)
+                SlowFrequency = 1.25f;
+            if (FastFrequency <= 3.65f)
+                FastFrequency = 4.1f;
+        }
+
+        SlowSpeed = SlowFrequency;
+        SlowWidth = SlowAmplitude;
+        SlowLift = 8f;
+        HypedSpeed = FastFrequency;
+        HypedWidth = FastAmplitude;
+        HypedLift = 26f;
+        NormalSpeed = (SlowSpeed + HypedSpeed) * 0.5f;
+        NormalWidth = (SlowWidth + HypedWidth) * 0.5f;
+        NormalLift = 16f;
+        RequirePenumbraMod = false;
+        Version = 3;
         Save();
     }
 
+    public WagStyle StyleFor(WagLevel level) => level switch
+    {
+        WagLevel.Slow => new WagStyle(SlowSpeed, SlowWidth, SlowLift),
+        WagLevel.Hyped => new WagStyle(HypedSpeed, HypedWidth, HypedLift),
+        _ => new WagStyle(NormalSpeed, NormalWidth, NormalLift),
+    };
+
     public void Save() => pluginInterface?.SavePluginConfig(this);
 }
+
+public readonly record struct WagStyle(float Speed, float Width, float Lift);

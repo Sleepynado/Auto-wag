@@ -70,46 +70,10 @@ internal sealed class PenumbraGate
 
     public ModTune TuneFor(int objectIndex, Configuration config)
     {
+        _ = objectIndex;
         Probe();
-        if (!config.RequirePenumbraMod)
-            return ModTune.Default(config);
-
-        if (!penumbraAvailable || getCollectionForObject == null || getCurrentModSettings == null)
-        {
-            Status = "Penumbra is not loaded, so the Auto tail wag mod cannot be checked.";
-            return ModTune.Disabled;
-        }
-
-        try
-        {
-            if (TryTune(objectIndex, config, out var tune, out var decided))
-                return tune;
-
-            if (TryCollectionTune(ApiCollectionType.Current, config, out tune))
-                return tune;
-            if (TryCollectionTune(ApiCollectionType.Yourself, config, out tune))
-                return tune;
-            if (TryCollectionTune(ApiCollectionType.Default, config, out tune))
-                return tune;
-
-            if (!decided)
-            {
-                Status = "The Auto tail wag Penumbra mod is not enabled.";
-                if (DateTime.UtcNow >= nextMissingLog)
-                {
-                    nextMissingLog = DateTime.UtcNow.AddSeconds(8);
-                    log.Information("Import and enable the Auto tail wag Penumbra mod to turn tail wagging on.");
-                }
-            }
-
-            return ModTune.Disabled;
-        }
-        catch (Exception ex)
-        {
-            log.Debug(ex, "Could not read Auto tail wag Penumbra settings.");
-            Status = "Penumbra settings could not be read.";
-            return ModTune.Disabled;
-        }
+        Status = config.Enabled ? "Using the Auto Tail Wag settings." : "Tail wagging is turned off.";
+        return ModTune.Default(config);
     }
 
     private bool TryTune(int objectIndex, Configuration config, out ModTune tune, out bool decided)
@@ -175,12 +139,18 @@ internal readonly record struct ModTune(
     WagLevel Rest,
     WagLevel Pet,
     WagLevel Hug,
-    float SlowFrequency,
-    float FastFrequency,
-    float SlowAmplitude,
-    float FastAmplitude)
+    WagStyle Slow,
+    WagStyle Normal,
+    WagStyle Hyped)
 {
-    public static ModTune Disabled { get; } = new(false, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, 0, 0, 0, 0);
+    public static ModTune Disabled { get; } = new(false, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, default, default, default);
+
+    public WagStyle StyleFor(WagLevel level) => level switch
+    {
+        WagLevel.Slow => Slow,
+        WagLevel.Hyped => Hyped,
+        _ => Normal,
+    };
 
     public static ModTune Default(Configuration config) => new(
         config.Enabled,
@@ -188,10 +158,9 @@ internal readonly record struct ModTune(
         config.RestWag,
         config.PetWag,
         config.HugWag,
-        config.SlowFrequency,
-        config.FastFrequency,
-        config.SlowAmplitude,
-        config.FastAmplitude);
+        config.StyleFor(WagLevel.Slow),
+        config.StyleFor(WagLevel.Normal),
+        config.StyleFor(WagLevel.Hyped));
 
     public static ModTune FromOptions(Configuration config, IReadOnlyDictionary<string, List<string>> options)
     {
@@ -212,10 +181,9 @@ internal readonly record struct ModTune(
             rest,
             pet,
             hug,
-            config.SlowFrequency,
-            config.FastFrequency,
-            config.SlowAmplitude,
-            config.FastAmplitude);
+            config.StyleFor(WagLevel.Slow),
+            config.StyleFor(WagLevel.Normal),
+            config.StyleFor(WagLevel.Hyped));
     }
 
     private static WagLevel ReadLevel(IReadOnlyDictionary<string, List<string>> options, string group, WagLevel fallback)

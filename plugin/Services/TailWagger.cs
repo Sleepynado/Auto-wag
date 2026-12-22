@@ -39,6 +39,9 @@ internal sealed class TailWagger
             state.Weight += (targetWeight - state.Weight) * ease;
             state.Intensity += ((touch.Active ? touch.Intensity : 0f) - state.Intensity) * ease;
 
+            if (touch.Active)
+                state.Level = touch.Level;
+
             if (state.Weight < 0.01f)
             {
                 state.Weight = 0f;
@@ -46,8 +49,7 @@ internal sealed class TailWagger
             }
             else
             {
-                var frequency = Lerp(tune.SlowFrequency, tune.FastFrequency, state.Intensity);
-                state.Phase += frequency * MathF.Tau * dt;
+                state.Phase += tune.StyleFor(state.Level).Speed * MathF.Tau * dt;
             }
         }
 
@@ -55,8 +57,9 @@ internal sealed class TailWagger
         if (state.Weight < 0.01f)
             return false;
 
-        var amplitude = Lerp(tune.SlowAmplitude, tune.FastAmplitude, state.Intensity) * state.Weight;
-        var lift = Lerp(8f, 26f, state.Intensity) * state.Weight;
+        var style = tune.StyleFor(state.Level);
+        var amplitude = style.Width * state.Weight;
+        var lift = style.Lift * state.Weight;
         var wrote = false;
         foreach (var partial in skeleton.Partials)
         {
@@ -165,12 +168,11 @@ internal sealed class TailWagger
         }
     }
 
-    private static float Lerp(float a, float b, float t) => a + (b - a) * Math.Clamp(t, 0f, 1f);
-
     private sealed class WagState
     {
         public float Weight;
         public float Intensity;
         public float Phase;
+        public WagLevel Level = WagLevel.Normal;
     }
 }
