@@ -32,15 +32,34 @@ internal sealed class TailWagger
             states[actor] = state;
         }
 
+        var target = touch.Active && tune.Enabled ? tune.StyleFor(touch.Level) : new WagStyle(state.Speed, state.Width, state.Lift);
         if (advance)
         {
             var targetWeight = touch.Active && tune.Enabled ? 1f : 0f;
-            var ease = 1f - MathF.Exp(-dt / 0.18f);
+            var ease = 1f - MathF.Exp(-dt / 0.28f);
             state.Weight += (targetWeight - state.Weight) * ease;
             state.Intensity += ((touch.Active ? touch.Intensity : 0f) - state.Intensity) * ease;
 
             if (touch.Active)
                 state.Level = touch.Level;
+
+            if (touch.Active && (!state.Primed || state.Weight < 0.01f))
+            {
+                state.Speed = target.Speed;
+                state.Width = target.Width;
+                state.Lift = target.Lift;
+                state.Primed = true;
+            }
+            else if (touch.Active)
+            {
+                state.Speed += (target.Speed - state.Speed) * ease;
+                state.Width += (target.Width - state.Width) * ease;
+                state.Lift += (target.Lift - state.Lift) * ease;
+            }
+            else if (state.Weight < 0.01f)
+            {
+                state.Primed = false;
+            }
 
             if (state.Weight < 0.01f)
             {
@@ -49,7 +68,7 @@ internal sealed class TailWagger
             }
             else
             {
-                state.Phase += tune.StyleFor(state.Level).Speed * MathF.Tau * dt;
+                state.Phase += state.Speed * MathF.Tau * dt;
             }
         }
 
@@ -57,17 +76,14 @@ internal sealed class TailWagger
         if (state.Weight < 0.01f)
             return false;
 
-        var style = tune.StyleFor(state.Level);
-        var amplitude = style.Width * state.Weight;
-        var lift = style.Lift * state.Weight;
+        var amplitude = state.Width * state.Weight;
+        var lift = state.Lift * state.Weight;
         var wrote = false;
         foreach (var partial in skeleton.Partials)
         {
             var chain = TailChain(partial);
             if (chain.Count == 0)
                 continue;
-
-            RaiseTail(partial, chain, lift);
 
             var partialWrote = false;
             for (var i = 0; i < chain.Count; i++)
@@ -90,6 +106,7 @@ internal sealed class TailWagger
 
             if (partialWrote)
             {
+                RaiseTail(partial, chain, lift, skeleton.Size);
                 partial.FinishWrites();
                 wrote = true;
             }
@@ -104,32 +121,68 @@ internal sealed class TailWagger
             states.Remove(key);
     }
 
-    private static void RaiseTail(PartialPose partial, List<int> chain, float liftDegrees)
+    private static void RaiseTail(PartialPose partial, List<int> chain, float lift, float size)
     {
-        if (liftDegrees < 0.2f || chain.Count == 0)
+        if (lift < 0.05f || chain.Count == 0)
             return;
         if (!partial.TryModel(chain[0], out var pivot, out _))
             return;
 
-        var tipIndex = chain[^1];
-        if (!partial.TryModel(tipIndex, out var tip, out _))
-            tip = pivot + Vector3.UnitZ;
+        var bones = TailBonesToMove(partial, chain);
+        var tip = pivot - Vector3.UnitY;
+        var span = 0.05f;
+        foreach (var index in bones)
+        {
+            if (!partial.TryModel(index, out var position, out _))
+                continue;
+            var distance = Vector3.Distance(position, pivot);
+            if (distance > span)
+            {
+                span = distance;
+                tip = position;
+            }
+        }
 
         var along = tip - pivot;
         if (along.LengthSquared() < 0.0001f)
-            along = Vector3.UnitZ;
+            along = -Vector3.UnitY;
 
         var axis = Vector3.Cross(along, Vector3.UnitY);
         if (axis.LengthSquared() < 0.0001f)
             axis = Vector3.UnitX;
         axis = Vector3.Normalize(axis);
 
-        var angle = liftDegrees * MathF.PI / 180f;
+        var angle = lift * 1.75f * MathF.PI / 180f;
         var raised = pivot + Vector3.Transform(tip - pivot, Quaternion.CreateFromAxisAngle(axis, angle));
         if (raised.Y < tip.Y)
             angle = -angle;
 
-        RotateSubtree(partial, chain[0], pivot, Quaternion.CreateFromAxisAngle(axis, angle));
+        var turn = Quaternion.CreateFromAxisAngle(axis, angle);
+        var rise = lift / 40f * 0.55f * Math.Max(size, 0.35f);
+        foreach (var index in bones)
+        {
+            if (!partial.TryModel(index, out var position, out var rotation))
+                continue;
+
+            var moved = pivot + Vector3.Transform(position - pivot, turn);
+            var turned = Quaternion.Normalize(turn * rotation);
+            var distance = Vector3.Distance(moved, pivot);
+            var amount = Math.Clamp(distance / span, 0.2f, 1f);
+            moved.Y += rise * amount;
+            partial.WriteModel(index, moved, turned);
+        }
+    }
+
+    private static HashSet<int> TailBonesToMove(PartialPose partial, List<int> chain)
+    {
+        var bones = new HashSet<int>();
+        foreach (var index in chain)
+        {
+            foreach (var child in partial.Subtree(index))
+                bones.Add(child);
+        }
+
+        return bones;
     }
 
     private static List<int> TailChain(PartialPose partial)
@@ -173,6 +226,10 @@ internal sealed class TailWagger
         public float Weight;
         public float Intensity;
         public float Phase;
+        public float Speed;
+        public float Width;
+        public float Lift;
+        public bool Primed;
         public WagLevel Level = WagLevel.Normal;
     }
 }

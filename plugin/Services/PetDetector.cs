@@ -21,6 +21,17 @@ internal sealed class PetDetector
         "j_kubi", "j_sebo_c", "j_sebo_b", "j_sebo_a", "j_kosi",
     ];
 
+    private static readonly string[] BreastBones =
+    [
+        "j_mune_l", "j_mune_r", "iv_c_mune_l", "iv_c_mune_r",
+    ];
+
+    private static readonly string[] GroinBones =
+    [
+        "iv_omanko", "iv_ochinko_a", "iv_ochinko_b", "iv_ochinko_c", "iv_kurrito",
+        "iv_kougan_l", "iv_kougan_r", "iv_inshin_l", "iv_inshin_r",
+    ];
+
     private readonly IObjectTable objects;
     private readonly Dictionary<nint, Dictionary<(nint Actor, int Side), Vector3>> lastHands = [];
 
@@ -44,6 +55,8 @@ internal sealed class PetDetector
         var kissed = false;
         var kissing = false;
         var hugged = false;
+        var breast = false;
+        var groin = false;
         var hasTargetMouth = targetSkeleton.TryMouth(out var targetMouth);
 
         foreach (var other in objects)
@@ -82,7 +95,18 @@ internal sealed class PetDetector
 
             if (tune.Hug != WagLevel.Omit && IsHugging(otherSkeleton, targetSkeleton, other.Position, target.Position, size))
                 hugged = true;
+
+            if (tune.Breast != WagLevel.Omit && HandTouchesBreast(otherSkeleton, targetSkeleton, size))
+                breast = true;
+
+            if (tune.Groin != WagLevel.Omit && HandTouchesGroin(otherSkeleton, targetSkeleton, size))
+                groin = true;
         }
+
+        if (tune.Breast != WagLevel.Omit && HandTouchesBreast(targetSkeleton, targetSkeleton, size))
+            breast = true;
+        if (tune.Groin != WagLevel.Omit && HandTouchesGroin(targetSkeleton, targetSkeleton, size))
+            groin = true;
 
         if (tune.Rest != WagLevel.Omit || tune.Pet != WagLevel.Omit)
         {
@@ -119,17 +143,97 @@ internal sealed class PetDetector
             level = WagLevels.Max(level, tune.Kiss);
         if (hugged)
             level = WagLevels.Max(level, tune.Hug);
+        if (breast)
+            level = WagLevels.Max(level, tune.Breast);
+        if (groin)
+            level = WagLevels.Max(level, tune.Groin);
 
         if (level == WagLevel.Omit)
             return TouchState.None;
 
-        return new TouchState(true, WagLevels.Intensity(level), level, resting, petting, kissed, kissing, hugged);
+        return new TouchState(true, WagLevels.Intensity(level), level, resting, petting, kissed, kissing, hugged, breast, groin);
     }
 
     public void ForgetGone(HashSet<nint> alive)
     {
         foreach (var key in lastHands.Keys.Where(k => !alive.Contains(k)).ToList())
             lastHands.Remove(key);
+    }
+
+    private static bool HandTouchesBreast(CharacterSkeleton hands, CharacterSkeleton target, float size)
+    {
+        var reach = 0.14f * size;
+        var foundBone = false;
+        foreach (var bone in BreastBones)
+        {
+            if (!target.TryFindBone(bone, out _, out var breast))
+                continue;
+            foundBone = true;
+            if (HandNear(hands, breast, reach))
+                return true;
+        }
+
+        if (foundBone || !target.TryFindBone("j_sebo_c", out _, out var chest))
+            return false;
+
+        var forward = Vector3.Transform(Vector3.UnitZ, target.RootRotation);
+        var estimated = chest + forward * (0.09f * size);
+        return HandNearFront(hands, target, estimated, reach, size);
+    }
+
+    private static bool HandTouchesGroin(CharacterSkeleton hands, CharacterSkeleton target, float size)
+    {
+        var reach = 0.11f * size;
+        foreach (var bone in GroinBones)
+        {
+            if (target.TryFindBone(bone, out _, out var groin) && HandNearFront(hands, target, groin, reach, size))
+                return true;
+        }
+
+        Vector3 crotch;
+        if (target.TryFindBone("j_asi_a_l", out _, out var leftLeg) && target.TryFindBone("j_asi_a_r", out _, out var rightLeg))
+            crotch = (leftLeg + rightLeg) * 0.5f;
+        else if (target.TryFindBone("j_kosi", out _, out var hips))
+        {
+            var down = Vector3.Transform(-Vector3.UnitY, target.RootRotation);
+            var forward = Vector3.Transform(Vector3.UnitZ, target.RootRotation);
+            crotch = hips + down * (0.08f * size) + forward * (0.03f * size);
+        }
+        else
+            return false;
+
+        return HandNearFront(hands, target, crotch, reach, size) && HandNearCenter(hands, target, size);
+    }
+
+    private static bool HandNear(CharacterSkeleton hands, Vector3 point, float reach)
+    {
+        if (hands.TryFindBone("j_te_l", out _, out var left) && Vector3.Distance(left, point) <= reach)
+            return true;
+        return hands.TryFindBone("j_te_r", out _, out var right) && Vector3.Distance(right, point) <= reach;
+    }
+
+    private static bool HandNearFront(CharacterSkeleton hands, CharacterSkeleton target, Vector3 point, float reach, float size)
+    {
+        var forward = Vector3.Transform(Vector3.UnitZ, target.RootRotation);
+        if (hands.TryFindBone("j_te_l", out _, out var left)
+            && Vector3.Distance(left, point) <= reach
+            && Vector3.Dot(left - target.RootPosition, forward) > 0.01f * size)
+            return true;
+        return hands.TryFindBone("j_te_r", out _, out var right)
+            && Vector3.Distance(right, point) <= reach
+            && Vector3.Dot(right - target.RootPosition, forward) > 0.01f * size;
+    }
+
+    private static bool HandNearCenter(CharacterSkeleton hands, CharacterSkeleton target, float size)
+    {
+        if (!target.TryFindBone("j_kosi", out _, out var hips))
+            return true;
+
+        var rightAxis = Vector3.Transform(Vector3.UnitX, target.RootRotation);
+        var limit = 0.09f * size;
+        if (hands.TryFindBone("j_te_l", out _, out var left) && Math.Abs(Vector3.Dot(left - hips, rightAxis)) <= limit)
+            return true;
+        return hands.TryFindBone("j_te_r", out _, out var right) && Math.Abs(Vector3.Dot(right - hips, rightAxis)) <= limit;
     }
 
     private static bool IsHugging(
@@ -212,7 +316,9 @@ internal readonly record struct TouchState(
     bool Petting,
     bool Kissed,
     bool Kissing,
-    bool Hugged)
+    bool Hugged,
+    bool Breast,
+    bool Groin)
 {
-    public static TouchState None { get; } = new(false, 0f, WagLevel.Omit, false, false, false, false, false);
+    public static TouchState None { get; } = new(false, 0f, WagLevel.Omit, false, false, false, false, false, false, false);
 }

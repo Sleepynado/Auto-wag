@@ -7,7 +7,7 @@ namespace AutoTailWag;
 [Serializable]
 public sealed class Configuration : IPluginConfiguration
 {
-    public int Version { get; set; } = 3;
+    public int Version { get; set; } = 4;
     public bool Enabled { get; set; } = true;
     public bool RequirePenumbraMod { get; set; }
     public bool IncludeNpcs { get; set; } = true;
@@ -15,6 +15,8 @@ public sealed class Configuration : IPluginConfiguration
     public WagLevel RestWag { get; set; } = WagLevel.Slow;
     public WagLevel PetWag { get; set; } = WagLevel.Normal;
     public WagLevel HugWag { get; set; } = WagLevel.Normal;
+    public WagLevel BreastWag { get; set; } = WagLevel.Normal;
+    public WagLevel GroinWag { get; set; } = WagLevel.Normal;
     public float SlowSpeed { get; set; } = 1.25f;
     public float SlowWidth { get; set; } = 22f;
     public float SlowLift { get; set; } = 8f;
@@ -37,8 +39,17 @@ public sealed class Configuration : IPluginConfiguration
     public void Initialize(IDalamudPluginInterface pi)
     {
         pluginInterface = pi;
-        if (Version >= 3)
+        if (Version >= 4)
             return;
+
+        if (Version >= 3)
+        {
+            BreastWag = WagLevel.Normal;
+            GroinWag = WagLevel.Normal;
+            Version = 4;
+            Save();
+            return;
+        }
 
         if (Version < 2)
         {
@@ -62,7 +73,9 @@ public sealed class Configuration : IPluginConfiguration
         NormalWidth = (SlowWidth + HypedWidth) * 0.5f;
         NormalLift = 16f;
         RequirePenumbraMod = false;
-        Version = 3;
+        BreastWag = WagLevel.Normal;
+        GroinWag = WagLevel.Normal;
+        Version = 4;
         Save();
     }
 

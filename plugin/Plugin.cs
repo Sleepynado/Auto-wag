@@ -3,6 +3,7 @@ using AutoTailWag.Native;
 using AutoTailWag.Services;
 using AutoTailWag.UI;
 using Dalamud.Game.ClientState.Objects.Enums;
+using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Game.Command;
 using Dalamud.Hooking;
 using Dalamud.Interface.Windowing;
@@ -91,7 +92,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public string PenumbraStatus => penumbra.Status;
 
-    public string LastTouchStatus { get; private set; } = "No pet, kiss, or hug right now.";
+    public string LastTouchStatus { get; private set; } = "No pet, kiss, hug, or touch right now.";
 
     public string LastTailStatus { get; private set; } = "Tail bones have not been checked yet.";
 
@@ -215,7 +216,7 @@ public sealed class Plugin : IDalamudPlugin
                     continue;
 
                 alive.Add(obj.Address);
-                var tune = penumbra.TuneFor(obj.ObjectIndex, Configuration);
+                var tune = TuneFor(obj);
                 lastTouches.TryGetValue(obj.Address, out var touch);
                 if (!tune.Enabled)
                     touch = TouchState.None;
@@ -268,7 +269,7 @@ public sealed class Plugin : IDalamudPlugin
                 if (!SkeletonReader.TryRead(obj.Address, out var skeleton) || skeleton == null)
                     continue;
 
-                var tune = penumbra.TuneFor(obj.ObjectIndex, Configuration);
+                var tune = TuneFor(obj);
                 var touch = tune.Enabled
                     ? detector.Measure(obj, skeleton, Configuration, tune, dt)
                     : TouchState.None;
@@ -282,12 +283,21 @@ public sealed class Plugin : IDalamudPlugin
             }
 
             if (!localTouched)
-                LastTouchStatus = "No pet, kiss, or hug right now.";
+                LastTouchStatus = "No pet, kiss, hug, or touch right now.";
         }
         catch (Exception ex)
         {
             log.Debug(ex, "Pet detection failed.");
         }
+    }
+
+    private ModTune TuneFor(IGameObject obj)
+    {
+        if (objects.LocalPlayer?.Address == obj.Address)
+            return ModTune.Default(Configuration);
+        if (obj.ObjectKind == ObjectKind.Pc)
+            return ModTune.SharedDefault;
+        return ModTune.Disabled;
     }
 
     private static string StatusFor(TouchState touch)
@@ -299,6 +309,10 @@ public sealed class Plugin : IDalamudPlugin
             _ => "normal wag",
         };
 
+        if (touch.Groin)
+            return $"Touched below: {pace}.";
+        if (touch.Breast)
+            return $"Breasts grabbed: {pace}.";
         if (touch.Hugged)
             return $"Being hugged: {pace}.";
         if (touch.Kissing && touch.Kissed)

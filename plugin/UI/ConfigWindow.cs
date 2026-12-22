@@ -26,7 +26,7 @@ internal sealed class ConfigWindow : Window
         var config = plugin.Configuration;
         var scale = Math.Max(1f, ImGui.GetFontSize() / 17f);
 
-        ImGui.TextWrapped("Tails wag for Slappy kisses, head pets, and hugs. Choose how each reaction looks, then open Slow, Normal, or Hyped to set the motion.");
+        ImGui.TextWrapped("These settings apply to your character. Tails wag for kisses, head pets, hugs, breast grabs, and touches below. Choose how each reaction looks, then open Slow, Normal, or Hyped to set the motion.");
         ImGui.Spacing();
         DrawStatus(plugin.LastTouchStatus);
         DrawStatus(plugin.LastTailStatus);
@@ -42,7 +42,7 @@ internal sealed class ConfigWindow : Window
         }
 
         var npcs = config.IncludeNpcs;
-        if (ImGui.Checkbox("Also react when NPCs pet, kiss, or hug", ref npcs))
+        if (ImGui.Checkbox("Also react when NPCs pet, kiss, hug, or touch", ref npcs))
         {
             config.IncludeNpcs = npcs;
             config.Save();
@@ -57,6 +57,8 @@ internal sealed class ConfigWindow : Window
         Combo("Hand resting on head", config.RestWag, v => config.RestWag = v);
         Combo("Hand petting head", config.PetWag, v => config.PetWag = v);
         Combo("Hugging", config.HugWag, v => config.HugWag = v);
+        Combo("Breasts grabbed", config.BreastWag, v => config.BreastWag = v);
+        Combo("Touched below", config.GroinWag, v => config.GroinWag = v);
 
         ImGui.Spacing();
         ImGui.Separator();

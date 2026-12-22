@@ -1,6 +1,6 @@
 # Auto wag
 
-When someone pets the top of a character's head, kisses them with Slappy, or hugs them, that character's tail wags. Petting your own head works the same way. The person who starts a kiss wags too.
+When someone pets the top of a character's head, kisses them with Slappy, hugs them, grabs a breast, or touches the penis or vagina, that character's tail wags. Petting your own head works the same way. The person who starts a kiss wags too. One hand on a breast is enough.
 
 With Slappy, hold **Alt** and left-click or right-click the top of a head to put a hand there. That can be another player's head, or your own. `/slappy hug` puts both arms around a nearby target.
 
@@ -10,8 +10,10 @@ Each reaction can be set to **Omit**, **Slow**, **Normal**, or **Hyped**:
 - Tail wag when hand resting on head
 - Tail wag when hand petting head
 - Tail wag when hugging
+- Tail wag when breasts are grabbed
+- Tail wag when touched below
 
-A livelier wag also lifts the tail a little.
+Each Slow, Normal, and Hyped style also has a tail height slider. Higher values lift the tail more. Switching from one reaction to another eases into the new wag.
 
 Penumbra can turn this on and choose those reaction styles. Penumbra cannot see Slappy's hands, kisses, or hugs by itself, so the Auto Tail Wag plugin does that watching and moves the tail bones.
 
@@ -57,11 +59,15 @@ Penumbra is not what moves the tail. The plugin does that. With the default sett
 - **Tail wag when hand resting on head**: Omit, Slow, Normal, or Hyped.
 - **Tail wag when hand petting head**: Omit, Slow, Normal, or Hyped.
 - **Tail wag when hugging**: Omit, Slow, Normal, or Hyped. Used when this character is hugged.
+- **Tail wag when breasts are grabbed**: Omit, Slow, Normal, or Hyped. One hand is enough.
+- **Tail wag when touched below**: Omit, Slow, Normal, or Hyped. Used when a hand touches the penis or vagina.
 
-The plugin settings have the same four choices, plus the wag speeds and sizes.
+The plugin settings have the same choices, plus the wag speeds, widths, and tail heights.
 
 ## Notes
 
 - The tail needs the usual tail bones, such as `n_sippo_a` through `n_sippo_e`. Vanilla Miqo'te tails and most custom tails that use those bones will wag.
+- Your `/autotailwag` settings apply to your character.
+- Other players' tails still wag on your screen when Slappy shows the pet, kiss, hug, or touch. Those tails use the default wag, because Lightless shares appearance and does not send another player's Auto Tail Wag settings.
 - Other players see the wag on their own screen only if they also have this plugin, and Slappy sync so the pet, kiss, or hug shows on their screen.
 - If Penumbra is missing, turn off **Only wag while the Auto tail wag Penumbra mod is enabled** in `/autotailwag`.

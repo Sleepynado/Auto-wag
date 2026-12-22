@@ -139,11 +139,15 @@ internal readonly record struct ModTune(
     WagLevel Rest,
     WagLevel Pet,
     WagLevel Hug,
+    WagLevel Breast,
+    WagLevel Groin,
     WagStyle Slow,
     WagStyle Normal,
     WagStyle Hyped)
 {
-    public static ModTune Disabled { get; } = new(false, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, default, default, default);
+    public static ModTune Disabled { get; } = new(false, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, WagLevel.Omit, default, default, default);
+
+    public static ModTune SharedDefault { get; } = Default(new Configuration());
 
     public WagStyle StyleFor(WagLevel level) => level switch
     {
@@ -158,6 +162,8 @@ internal readonly record struct ModTune(
         config.RestWag,
         config.PetWag,
         config.HugWag,
+        config.BreastWag,
+        config.GroinWag,
         config.StyleFor(WagLevel.Slow),
         config.StyleFor(WagLevel.Normal),
         config.StyleFor(WagLevel.Hyped));
@@ -174,13 +180,18 @@ internal readonly record struct ModTune(
         var rest = ReadLevel(options, "Tail wag when hand resting on head", config.RestWag);
         var pet = ReadLevel(options, "Tail wag when hand petting head", config.PetWag);
         var hug = ReadLevel(options, "Tail wag when hugging", config.HugWag);
-        var enabled = kiss != WagLevel.Omit || rest != WagLevel.Omit || pet != WagLevel.Omit || hug != WagLevel.Omit;
+        var breast = ReadLevel(options, "Tail wag when breasts are grabbed", config.BreastWag);
+        var groin = ReadLevel(options, "Tail wag when touched below", config.GroinWag);
+        var enabled = kiss != WagLevel.Omit || rest != WagLevel.Omit || pet != WagLevel.Omit || hug != WagLevel.Omit
+            || breast != WagLevel.Omit || groin != WagLevel.Omit;
         return new ModTune(
             enabled,
             kiss,
             rest,
             pet,
             hug,
+            breast,
+            groin,
             config.StyleFor(WagLevel.Slow),
             config.StyleFor(WagLevel.Normal),
             config.StyleFor(WagLevel.Hyped));
