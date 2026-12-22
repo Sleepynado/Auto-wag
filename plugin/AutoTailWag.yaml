@@ -8,8 +8,8 @@ description: |
   The person who starts a kiss wags too.
   Petting your own head works too.
   Enable the Penumbra mod, then load this plugin.
-assembly_version: 1.4.0.0
-testing_assembly_version: 1.4.0.0
+assembly_version: 1.4.1.0
+testing_assembly_version: 1.4.1.0
 dalamud_api_level: 15
 applicable_version: any
 load_required_state: 0
@@ -23,6 +23,8 @@ tags:
   - penumbra
   - slappy
 changelog: |
+  1.4.1
+  - A kiss only starts a wag when a mouth is actually near the other person.
   1.4.0
   - Wags are wider, and a livelier wag lifts the tail.
   - The person who starts a kiss wags too.

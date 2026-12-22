@@ -75,10 +75,8 @@ internal sealed class PetDetector
                 else if (MouthTouchesBody(targetSkeleton, otherMouth, kissReach, headTop))
                     kissed = true;
 
-                if (hasTargetMouth && MouthTouchesBody(otherSkeleton, targetMouth, kissReach, headTop))
-                    kissing = true;
-                else if (hasTargetMouth && otherSkeleton.TryHeadTop(out var otherHeadTop)
-                    && Vector3.Distance(targetMouth, otherHeadTop) <= kissReach)
+                if (hasTargetMouth && otherSkeleton.TryHeadTop(out var otherHeadTop)
+                    && MouthTouchesBody(otherSkeleton, targetMouth, kissReach, otherHeadTop))
                     kissing = true;
             }
 
