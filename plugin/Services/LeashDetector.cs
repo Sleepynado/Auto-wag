@@ -1,5 +1,6 @@
 using System.Numerics;
 using AutoTailWag.Native;
+using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
 
@@ -7,6 +8,8 @@ namespace AutoTailWag.Services;
 
 internal sealed class LeashDetector
 {
+    private const float LeashGoneSeconds = 5f;
+
     private static readonly string[] EndBones =
     [
         "j_leash_00", "j_leash_01", "j_leash_02", "j_leash_03",
@@ -30,7 +33,10 @@ internal sealed class LeashDetector
 
     private readonly IObjectTable objects;
     private nint latchedLeash;
-    private float heldUntil;
+    private nint latchedHolder;
+    private float clipSeenAt;
+    private bool markedLeashed;
+    private bool markedHolder;
 
     public LeashDetector(IObjectTable objects)
     {
@@ -39,98 +45,154 @@ internal sealed class LeashDetector
 
     public bool IsLeashed(IGameObject local, CharacterSkeleton localSkeleton, float now)
     {
-        if (HoldingLeash(local, localSkeleton))
+        if (TryReadRoles(local, localSkeleton, out var leash, out var holder, out var leashed, out var carrying))
         {
-            ClearLatch();
+            if (carrying || holder == local.Address)
+            {
+                markedHolder = holder == local.Address || carrying;
+                markedLeashed = false;
+                latchedLeash = leash;
+                latchedHolder = holder;
+                return false;
+            }
+
+            if (leashed == local.Address)
+            {
+                markedLeashed = true;
+                markedHolder = false;
+                latchedLeash = leash;
+                latchedHolder = holder;
+                clipSeenAt = now;
+                return true;
+            }
+        }
+
+        if (markedHolder && latchedLeash != 0 && ActorAlive(latchedLeash))
             return false;
-        }
 
-        if (TryFindLeashOn(local, localSkeleton, out var leash, requireHandleOffBody: true))
+        if (markedLeashed)
         {
-            latchedLeash = leash;
-            heldUntil = now + 1.0f;
-            return true;
+            if (ClipStillOn(localSkeleton))
+            {
+                clipSeenAt = now;
+                return true;
+            }
+
+            if (now - clipSeenAt < LeashGoneSeconds)
+                return true;
         }
 
-        if (LatchHolds(local, localSkeleton))
-        {
-            heldUntil = now + 1.0f;
-            return true;
-        }
-
-        if (now < heldUntil && latchedLeash != 0)
-            return true;
-
-        ClearLatch();
+        ClearMarks();
         return false;
     }
 
     public static bool IsLeash(CharacterSkeleton skeleton)
         => skeleton.HasBone("j_leash_00");
 
-    private bool HoldingLeash(IGameObject local, CharacterSkeleton localSkeleton)
-    {
-        foreach (var obj in objects)
-        {
-            if (obj == null || obj.Address == 0 || obj.Address == local.Address)
-                continue;
-            if (!SkeletonReader.TryRead(obj.Address, out var leash) || leash == null || !IsLeash(leash))
-                continue;
-            if (HandleInHands(leash, localSkeleton))
-                return true;
-        }
-
-        return false;
-    }
-
-    private bool TryFindLeashOn(IGameObject local, CharacterSkeleton localSkeleton, out nint leashAddress, bool requireHandleOffBody)
+    private bool TryReadRoles(
+        IGameObject local,
+        CharacterSkeleton localSkeleton,
+        out nint leashAddress,
+        out nint holderAddress,
+        out nint leashedAddress,
+        out bool carrying)
     {
         leashAddress = 0;
+        holderAddress = 0;
+        leashedAddress = 0;
+        carrying = false;
+
         foreach (var obj in objects)
         {
             if (obj == null || obj.Address == 0 || obj.Address == local.Address)
                 continue;
             if (!SkeletonReader.TryRead(obj.Address, out var leash) || leash == null || !IsLeash(leash))
                 continue;
-            if (!ClipOnBody(leash, localSkeleton, 0.48f))
+            if (!leash.TryFindBone("j_leash_15", out _, out var handle))
                 continue;
-            if (requireHandleOffBody && HandleOnBody(leash, localSkeleton, 0.48f))
+            if (!TryClosestEnd(leash, localSkeleton, out _, out _) && !ClipNearAnyone(leash))
+                continue;
+
+            var holder = ClosestHands(handle, out var holderDistance, out var holderSize);
+            var leashed = ClosestBody(leash, out var leashedDistance, out var leashedSize);
+            if (holder == null || leashed == null)
+                continue;
+
+            var holderReach = 0.35f * holderSize;
+            var leashedReach = 0.55f * leashedSize;
+            if (holderDistance > holderReach || leashedDistance > leashedReach)
                 continue;
 
             leashAddress = obj.Address;
+            holderAddress = holder.Address;
+            leashedAddress = leashed.Address;
+            carrying = holder.Address == leashed.Address;
             return true;
         }
 
         return false;
     }
 
-    private bool LatchHolds(IGameObject local, CharacterSkeleton localSkeleton)
+    private bool ClipStillOn(CharacterSkeleton localSkeleton)
     {
         if (latchedLeash == 0 || !ActorAlive(latchedLeash))
             return false;
         if (!SkeletonReader.TryRead(latchedLeash, out var leash) || leash == null || !IsLeash(leash))
             return ActorAlive(latchedLeash);
-        if (HandleInHands(leash, localSkeleton))
-            return false;
-        return ClipOnBody(leash, localSkeleton, 0.7f);
+        return TryClosestEnd(leash, localSkeleton, out _, out var distance) && distance <= 0.7f * localSkeleton.Size;
     }
 
-    private bool HandleInHands(CharacterSkeleton leash, CharacterSkeleton body)
+    private bool ClipNearAnyone(CharacterSkeleton leash)
+        => ClosestBody(leash, out var distance, out _) != null && distance < 1.2f;
+
+    private IGameObject? ClosestHands(Vector3 handle, out float distance, out float size)
     {
-        if (!leash.TryFindBone("j_leash_15", out _, out var handle))
-            return false;
-        return DistanceToBones(handle, body, HandBones) <= 0.28f * body.Size;
+        IGameObject? best = null;
+        distance = float.MaxValue;
+        size = 1f;
+        foreach (var (obj, skeleton) in Players())
+        {
+            var next = DistanceToBones(handle, skeleton, HandBones);
+            if (next >= distance)
+                continue;
+            distance = next;
+            size = skeleton.Size;
+            best = obj;
+        }
+
+        return best;
     }
 
-    private bool HandleOnBody(CharacterSkeleton leash, CharacterSkeleton body, float reachScale)
+    private IGameObject? ClosestBody(CharacterSkeleton leash, out float distance, out float size)
     {
-        if (!leash.TryFindBone("j_leash_15", out _, out var handle))
-            return false;
-        return DistanceToBody(handle, body) <= reachScale * body.Size;
+        IGameObject? best = null;
+        distance = float.MaxValue;
+        size = 1f;
+        foreach (var (obj, skeleton) in Players())
+        {
+            if (!TryClosestEnd(leash, skeleton, out _, out var next) || next >= distance)
+                continue;
+            distance = next;
+            size = skeleton.Size;
+            best = obj;
+        }
+
+        return best;
     }
 
-    private bool ClipOnBody(CharacterSkeleton leash, CharacterSkeleton body, float reachScale)
-        => TryClosestEnd(leash, body, out _, out var distance) && distance <= reachScale * body.Size;
+    private IEnumerable<(IGameObject Obj, CharacterSkeleton Skeleton)> Players()
+    {
+        foreach (var obj in objects)
+        {
+            if (obj == null || obj.Address == 0)
+                continue;
+            if (obj.ObjectKind is not (ObjectKind.Pc or ObjectKind.BattleNpc or ObjectKind.EventNpc))
+                continue;
+            if (!SkeletonReader.TryRead(obj.Address, out var skeleton) || skeleton == null || IsLeash(skeleton))
+                continue;
+            yield return (obj, skeleton);
+        }
+    }
 
     private bool ActorAlive(nint address)
     {
@@ -143,10 +205,13 @@ internal sealed class LeashDetector
         return false;
     }
 
-    private void ClearLatch()
+    private void ClearMarks()
     {
+        markedLeashed = false;
+        markedHolder = false;
         latchedLeash = 0;
-        heldUntil = 0f;
+        latchedHolder = 0;
+        clipSeenAt = 0f;
     }
 
     private static bool TryClosestEnd(CharacterSkeleton leash, CharacterSkeleton body, out Vector3 end, out float distance)
@@ -174,7 +239,7 @@ internal sealed class LeashDetector
 
     private static float DistanceToBones(Vector3 point, CharacterSkeleton body, string[] bones)
     {
-        var best = Vector3.Distance(point, body.RootPosition + Vector3.UnitY * (0.85f * body.Size));
+        var best = float.MaxValue;
         foreach (var name in bones)
         {
             if (!body.TryFindBone(name, out _, out var bone))
@@ -182,6 +247,9 @@ internal sealed class LeashDetector
             best = Math.Min(best, Vector3.Distance(point, bone));
         }
 
-        return best;
+        if (best < float.MaxValue)
+            return best;
+
+        return Vector3.Distance(point, body.RootPosition + Vector3.UnitY * (0.85f * body.Size));
     }
 }

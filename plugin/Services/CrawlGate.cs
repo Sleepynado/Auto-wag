@@ -78,7 +78,7 @@ internal sealed class CrawlGate
             if (!EnableMod(local))
                 return;
         }
-        else if (!leashed && now - goneSince >= TimeSpan.FromSeconds(1.0))
+        else if (!leashed && now - goneSince >= TimeSpan.FromSeconds(5.0))
         {
             Release(local);
             Status = "Not leashed.";
