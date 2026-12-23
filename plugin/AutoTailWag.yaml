@@ -8,8 +8,8 @@ description: |
   The person who starts a kiss wags too.
   Petting your own head works too.
   Enable the Penumbra mod, then load this plugin.
-assembly_version: 1.4.8.0
-testing_assembly_version: 1.4.8.0
+assembly_version: 1.4.9.0
+testing_assembly_version: 1.4.9.0
 dalamud_api_level: 15
 applicable_version: any
 load_required_state: 0
@@ -23,6 +23,9 @@ tags:
   - penumbra
   - slappy
 changelog: |
+  1.4.9
+  - Hugging face to face no longer counts as a kiss.
+  - A hug keeps the hug wag speed unless the lips actually meet.
   1.4.8
   - A hug keeps the hug wag even when a wrapping hand sits near the chest.
   - Breast and hug detection stay steady instead of switching back and forth.

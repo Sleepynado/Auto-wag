@@ -1,6 +1,6 @@
 # Auto wag
 
-When someone pets the top of a character's head, kisses them with Slappy, hugs them, grabs a breast, kisses a breast, or touches the penis or vagina, that character's tail wags. Petting your own head works the same way. The person who starts a kiss wags too. One hand on a breast is enough. Hugging does not count as a breast touch.
+When someone pets the top of a character's head, kisses them with Slappy, hugs them, grabs a breast, kisses a breast, or touches the penis or vagina, that character's tail wags. Petting your own head works the same way. The person who starts a kiss wags too. One hand on a breast is enough. Hugging does not count as a breast touch. Hugging face to face does not count as a kiss unless the lips meet.
 
 With Slappy, hold **Alt** and left-click or right-click the top of a head to put a hand there. That can be another player's head, or your own. `/slappy hug` puts both arms around a nearby target.
 

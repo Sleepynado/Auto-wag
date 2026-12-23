@@ -58,6 +58,7 @@ internal sealed class PetDetector
         var petting = false;
         var kissed = false;
         var kissing = false;
+        var lipKiss = false;
         var hugged = false;
         var breast = false;
         var breastKiss = false;
@@ -92,15 +93,18 @@ internal sealed class PetDetector
             {
                 if (tune.Kiss != WagLevel.Omit)
                 {
-                    if (hasTargetMouth && Vector3.Distance(otherMouth, targetMouth) <= lipReach)
+                    var lipsReach = hugging ? 0.06f * size : lipReach;
+                    var lipsClose = hasTargetMouth && Vector3.Distance(otherMouth, targetMouth) <= lipsReach;
+                    if (lipsClose)
                     {
                         kissed = true;
                         kissing = true;
+                        lipKiss = true;
                     }
-                    else if (MouthTouchesBody(targetSkeleton, otherMouth, kissReach, headTop))
+                    else if (!hugging && MouthTouchesBody(targetSkeleton, otherMouth, kissReach, headTop))
                         kissed = true;
 
-                    if (hasTargetMouth && otherSkeleton.TryHeadTop(out var otherHeadTop)
+                    if (!hugging && hasTargetMouth && otherSkeleton.TryHeadTop(out var otherHeadTop)
                         && MouthTouchesBody(otherSkeleton, targetMouth, kissReach, otherHeadTop))
                         kissing = true;
                 }
@@ -192,6 +196,12 @@ internal sealed class PetDetector
         {
             breast = false;
             hold.BreastUntil = 0f;
+        }
+
+        if (hugged && !lipKiss)
+        {
+            kissed = false;
+            kissing = false;
         }
 
         var level = WagLevel.Omit;
