@@ -31,6 +31,7 @@ internal sealed class ConfigWindow : Window
         ImGui.Spacing();
         DrawStatus(plugin.LastTouchStatus);
         DrawStatus(plugin.LastTailStatus);
+        DrawStatus(plugin.LastCrawlStatus);
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
@@ -48,6 +49,16 @@ internal sealed class ConfigWindow : Window
             config.IncludeNpcs = npcs;
             config.Save();
         }
+
+        var crawlWhenLeashed = config.CrawlWhenLeashed;
+        if (ImGui.Checkbox("Crawl while leashed by Slappy", ref crawlWhenLeashed))
+        {
+            config.CrawlWhenLeashed = crawlWhenLeashed;
+            config.Save();
+        }
+
+        ImGui.TextWrapped("When a Slappy leash is on you, [Feri] Craaawl turns on and you are put on the default idle pose so the crawl idle can play. The leash can sit anywhere on the body. When the leash comes off, the crawl mod and your previous pose go back.");
+        ImGui.Spacing();
 
         var whitelistOnly = config.WhitelistOnly;
         if (ImGui.Checkbox("Only wag selected players", ref whitelistOnly))

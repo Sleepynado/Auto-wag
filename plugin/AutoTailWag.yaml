@@ -8,8 +8,8 @@ description: |
   The person who starts a kiss wags too.
   Petting your own head works too.
   Enable the Penumbra mod, then load this plugin.
-assembly_version: 1.4.9.0
-testing_assembly_version: 1.4.9.0
+assembly_version: 1.5.0.0
+testing_assembly_version: 1.5.0.0
 dalamud_api_level: 15
 applicable_version: any
 load_required_state: 0
@@ -23,6 +23,10 @@ tags:
   - penumbra
   - slappy
 changelog: |
+  1.5.0
+  - While a Slappy leash is on you, [Feri] Craaawl turns on.
+  - You are put on the default idle pose so the crawl idle can play.
+  - When the leash comes off, the crawl mod and your previous pose go back.
   1.4.9
   - Hugging face to face no longer counts as a kiss.
   - A hug keeps the hug wag speed unless the lips actually meet.

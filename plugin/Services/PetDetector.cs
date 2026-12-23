@@ -77,6 +77,8 @@ internal sealed class PetDetector
                 continue;
             if (!SkeletonReader.TryRead(other.Address, out var otherSkeleton) || otherSkeleton == null)
                 continue;
+            if (LeashDetector.IsLeash(otherSkeleton))
+                continue;
 
             if (tune.Rest != WagLevel.Omit || tune.Pet != WagLevel.Omit)
             {

@@ -26,6 +26,17 @@ internal unsafe sealed class CharacterSkeleton
     public Vector3 ToWorld(Vector3 model)
         => RootPosition + Vector3.Transform(model * RootScale, RootRotation);
 
+    public bool HasBone(string name)
+    {
+        foreach (var partial in Partials)
+        {
+            if (partial.TryIndex(name, out _))
+                return true;
+        }
+
+        return false;
+    }
+
     public bool TryFindBone(string name, out BoneRef bone, out Vector3 world)
         => TryFindBone(name, out bone, out world, out _);
 

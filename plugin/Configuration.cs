@@ -7,11 +7,12 @@ namespace AutoTailWag;
 [Serializable]
 public sealed class Configuration : IPluginConfiguration
 {
-    public int Version { get; set; } = 6;
+    public int Version { get; set; } = 7;
     public bool Enabled { get; set; } = true;
     public bool RequirePenumbraMod { get; set; }
     public bool IncludeNpcs { get; set; } = true;
     public bool WhitelistOnly { get; set; } = true;
+    public bool CrawlWhenLeashed { get; set; } = true;
     public List<string> Whitelist { get; set; } = [];
     public WagLevel KissWag { get; set; } = WagLevel.Normal;
     public WagLevel RestWag { get; set; } = WagLevel.Slow;
@@ -47,8 +48,16 @@ public sealed class Configuration : IPluginConfiguration
         pluginInterface = pi;
         SharedProfiles ??= [];
         Whitelist ??= [];
-        if (Version >= 6)
+        if (Version >= 7)
             return;
+
+        if (Version >= 6)
+        {
+            CrawlWhenLeashed = true;
+            Version = 7;
+            Save();
+            return;
+        }
 
         if (Version >= 5)
         {
@@ -65,7 +74,8 @@ public sealed class Configuration : IPluginConfiguration
                 }
             }
 
-            Version = 6;
+            CrawlWhenLeashed = true;
+            Version = 7;
             Save();
             return;
         }
@@ -76,7 +86,8 @@ public sealed class Configuration : IPluginConfiguration
             SlowCurl = SlowLift;
             NormalCurl = NormalLift;
             HypedCurl = HypedLift;
-            Version = 6;
+            CrawlWhenLeashed = true;
+            Version = 7;
             Save();
             return;
         }
@@ -89,7 +100,8 @@ public sealed class Configuration : IPluginConfiguration
             SlowCurl = SlowLift;
             NormalCurl = NormalLift;
             HypedCurl = HypedLift;
-            Version = 6;
+            CrawlWhenLeashed = true;
+            Version = 7;
             Save();
             return;
         }
@@ -122,7 +134,8 @@ public sealed class Configuration : IPluginConfiguration
         SlowCurl = SlowLift;
         NormalCurl = NormalLift;
         HypedCurl = HypedLift;
-        Version = 6;
+        CrawlWhenLeashed = true;
+        Version = 7;
         Save();
     }
 

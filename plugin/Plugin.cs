@@ -25,11 +25,14 @@ public sealed class Plugin : IDalamudPlugin
     private readonly IFramework framework;
     private readonly IObjectTable objects;
     private readonly ITargetManager targets;
+    private readonly IClientState clientState;
     private readonly IPluginLog log;
     private readonly WindowSystem windows = new("AutoTailWag");
     private readonly ConfigWindow configWindow;
     private readonly PenumbraGate penumbra;
     private readonly PetDetector detector;
+    private readonly LeashDetector leashDetector;
+    private readonly CrawlGate crawl;
     private readonly TailWagger wagger = new();
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private readonly Dictionary<nint, TouchState> lastTouches = [];
@@ -51,6 +54,7 @@ public sealed class Plugin : IDalamudPlugin
         IFramework framework,
         IObjectTable objects,
         ITargetManager targets,
+        IClientState clientState,
         IGameInteropProvider interop,
         ISigScanner scanner,
         IKeyState keyState,
@@ -61,6 +65,7 @@ public sealed class Plugin : IDalamudPlugin
         this.framework = framework;
         this.objects = objects;
         this.targets = targets;
+        this.clientState = clientState;
         this.log = log;
 
         Configuration = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
@@ -76,6 +81,8 @@ public sealed class Plugin : IDalamudPlugin
             penumbra = PenumbraGate.Unavailable(log);
         }
         detector = new PetDetector(objects, new SlappyInput(keyState, pluginInterface));
+        leashDetector = new LeashDetector(objects);
+        crawl = new CrawlGate(pluginInterface, log);
         configWindow = new ConfigWindow(this);
         windows.AddWindow(configWindow);
 
@@ -98,6 +105,8 @@ public sealed class Plugin : IDalamudPlugin
     public string PenumbraStatus => penumbra.Status;
 
     public string LastTouchStatus { get; private set; } = "No pet, kiss, hug, or touch right now.";
+
+    public string LastCrawlStatus => crawl.Status;
 
     public string LastTailStatus { get; private set; } = "Tail bones have not been checked yet.";
 
@@ -194,6 +203,7 @@ public sealed class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.Draw -= OnDraw;
         pluginInterface.UiBuilder.OpenConfigUi -= ToggleConfig;
         pluginInterface.UiBuilder.OpenMainUi -= ToggleConfig;
+        crawl.Release(objects.LocalPlayer);
         commandManager.RemoveHandler(Command);
         windows.RemoveAllWindows();
         updateHook?.Disable();
@@ -306,6 +316,8 @@ public sealed class Plugin : IDalamudPlugin
                     continue;
                 if (!SkeletonReader.TryRead(obj.Address, out var skeleton) || skeleton == null)
                     continue;
+                if (LeashDetector.IsLeash(skeleton))
+                    continue;
 
                 alive.Add(obj.Address);
                 var tune = TuneFor(obj);
@@ -350,6 +362,7 @@ public sealed class Plugin : IDalamudPlugin
             penumbra.Probe();
 
             var localTouched = false;
+            var localLeashed = false;
             foreach (var obj in objects)
             {
                 if (obj == null || obj.Address == 0)
@@ -360,6 +373,11 @@ public sealed class Plugin : IDalamudPlugin
                     continue;
                 if (!SkeletonReader.TryRead(obj.Address, out var skeleton) || skeleton == null)
                     continue;
+                if (LeashDetector.IsLeash(skeleton))
+                    continue;
+
+                if (objects.LocalPlayer?.Address == obj.Address)
+                    localLeashed = leashDetector.IsLeashed(obj, skeleton, now);
 
                 var tune = TuneFor(obj);
                 var touch = tune.Enabled
@@ -376,6 +394,8 @@ public sealed class Plugin : IDalamudPlugin
 
             if (!localTouched)
                 LastTouchStatus = "No pet, kiss, hug, or touch right now.";
+
+            crawl.Update(objects.LocalPlayer, localLeashed, Configuration.CrawlWhenLeashed, clientState.IsGPosing);
         }
         catch (Exception ex)
         {
