@@ -8,8 +8,8 @@ description: |
   The person who starts a kiss wags too.
   Petting your own head works too.
   Enable the Penumbra mod, then load this plugin.
-assembly_version: 1.5.1.0
-testing_assembly_version: 1.5.1.0
+assembly_version: 1.5.2.0
+testing_assembly_version: 1.5.2.0
 dalamud_api_level: 15
 applicable_version: any
 load_required_state: 0
@@ -23,6 +23,9 @@ tags:
   - penumbra
   - slappy
 changelog: |
+  1.5.2
+  - Crawl stays on while you are close to the leash holder.
+  - A Slappy touch from the holder no longer turns crawl off.
   1.5.1
   - Carrying a Slappy leash no longer turns crawl on.
   - Crawl no longer flickers your character invisible by turning on and off.
