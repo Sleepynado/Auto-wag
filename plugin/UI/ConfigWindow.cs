@@ -86,7 +86,7 @@ internal sealed class ConfigWindow : Window
         Combo("Hand resting on head", config.RestWag, v => config.RestWag = v);
         Combo("Hand petting head", config.PetWag, v => config.PetWag = v);
         Combo("Hugging", config.HugWag, v => config.HugWag = v);
-        Combo("Breasts grabbed", config.BreastWag, v => config.BreastWag = v);
+        Combo("Breasts grabbed or kissed", config.BreastWag, v => config.BreastWag = v);
         Combo("Touched below", config.GroinWag, v => config.GroinWag = v);
 
         ImGui.Spacing();

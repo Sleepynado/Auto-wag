@@ -8,8 +8,8 @@ description: |
   The person who starts a kiss wags too.
   Petting your own head works too.
   Enable the Penumbra mod, then load this plugin.
-assembly_version: 1.4.6.0
-testing_assembly_version: 1.4.6.0
+assembly_version: 1.4.7.0
+testing_assembly_version: 1.4.7.0
 dalamud_api_level: 15
 applicable_version: any
 load_required_state: 0
@@ -23,6 +23,9 @@ tags:
   - penumbra
   - slappy
 changelog: |
+  1.4.7
+  - Hugging no longer counts as a breast touch.
+  - A breast wag starts from a hand or a kiss on the breasts.
   1.4.6
   - Slow, Normal, and Hyped each have a tail curl slider.
   - Idle poses such as crossed arms or /doze no longer start a wag.

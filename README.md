@@ -1,6 +1,6 @@
 # Auto wag
 
-When someone pets the top of a character's head, kisses them with Slappy, hugs them, grabs a breast, or touches the penis or vagina, that character's tail wags. Petting your own head works the same way. The person who starts a kiss wags too. One hand on a breast is enough.
+When someone pets the top of a character's head, kisses them with Slappy, hugs them, grabs a breast, kisses a breast, or touches the penis or vagina, that character's tail wags. Petting your own head works the same way. The person who starts a kiss wags too. One hand on a breast is enough. Hugging does not count as a breast touch.
 
 With Slappy, hold **Alt** and left-click or right-click the top of a head to put a hand there. That can be another player's head, or your own. `/slappy hug` puts both arms around a nearby target.
 
@@ -10,7 +10,7 @@ Each reaction can be set to **Omit**, **Slow**, **Normal**, or **Hyped**:
 - Tail wag when hand resting on head
 - Tail wag when hand petting head
 - Tail wag when hugging
-- Tail wag when breasts are grabbed
+- Tail wag when breasts are grabbed or kissed
 - Tail wag when touched below
 
 Each Slow, Normal, and Hyped style has a tail height slider and a tail curl slider. Higher height raises the tail. Higher curl bends the tail up like a happy dog. Switching from one reaction to another eases into the new wag.

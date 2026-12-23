@@ -422,7 +422,7 @@ public sealed class Plugin : IDalamudPlugin
         if (touch.Groin)
             return $"Touched below: {pace}.";
         if (touch.Breast)
-            return $"Breasts grabbed: {pace}.";
+            return $"Breasts touched: {pace}.";
         if (touch.Hugged)
             return $"Being hugged: {pace}.";
         if (touch.Kissing && touch.Kissed)

@@ -81,25 +81,33 @@ internal sealed class PetDetector
                 ConsiderHand(otherSkeleton, other.Address, 1, "j_te_r", head, headTop, handReach, size, nowHands, ref resting);
             }
 
-            if (tune.Kiss != WagLevel.Omit && otherSkeleton.TryMouth(out var otherMouth))
-            {
-                if (hasTargetMouth && Vector3.Distance(otherMouth, targetMouth) <= lipReach)
-                {
-                    kissed = true;
-                    kissing = true;
-                }
-                else if (MouthTouchesBody(targetSkeleton, otherMouth, kissReach, headTop))
-                    kissed = true;
-
-                if (hasTargetMouth && otherSkeleton.TryHeadTop(out var otherHeadTop)
-                    && MouthTouchesBody(otherSkeleton, targetMouth, kissReach, otherHeadTop))
-                    kissing = true;
-            }
-
-            if (tune.Hug != WagLevel.Omit && IsHugging(otherSkeleton, targetSkeleton, other.Position, target.Position, size))
+            var hugging = IsHugging(otherSkeleton, targetSkeleton, other.Position, target.Position, size)
+                || IsHugging(targetSkeleton, otherSkeleton, target.Position, other.Position, otherSkeleton.Size);
+            if (tune.Hug != WagLevel.Omit && hugging)
                 hugged = true;
 
-            if (tune.Breast != WagLevel.Omit && HandTouchesBreast(otherSkeleton, targetSkeleton, size))
+            if (otherSkeleton.TryMouth(out var otherMouth))
+            {
+                if (tune.Kiss != WagLevel.Omit)
+                {
+                    if (hasTargetMouth && Vector3.Distance(otherMouth, targetMouth) <= lipReach)
+                    {
+                        kissed = true;
+                        kissing = true;
+                    }
+                    else if (MouthTouchesBody(targetSkeleton, otherMouth, kissReach, headTop))
+                        kissed = true;
+
+                    if (hasTargetMouth && otherSkeleton.TryHeadTop(out var otherHeadTop)
+                        && MouthTouchesBody(otherSkeleton, targetMouth, kissReach, otherHeadTop))
+                        kissing = true;
+                }
+
+                if (tune.Breast != WagLevel.Omit && MouthTouchesBreast(otherMouth, targetSkeleton, size, headTop, hasTargetMouth ? targetMouth : headTop))
+                    breast = true;
+            }
+
+            if (tune.Breast != WagLevel.Omit && HandTouchesBreast(otherSkeleton, targetSkeleton, size, hugging))
                 breast = true;
 
             if (tune.Groin != WagLevel.Omit && HandTouchesGroin(otherSkeleton, targetSkeleton, size))
@@ -116,7 +124,7 @@ internal sealed class PetDetector
         var selfHead = false;
         if (allowSelf)
         {
-            if (tune.Breast != WagLevel.Omit && HandTouchesBreast(targetSkeleton, targetSkeleton, size))
+            if (tune.Breast != WagLevel.Omit && HandTouchesBreast(targetSkeleton, targetSkeleton, size, hugging: false))
             {
                 breast = true;
                 selfBreast = true;
@@ -185,16 +193,16 @@ internal sealed class PetDetector
             lastHands.Remove(key);
     }
 
-    private static bool HandTouchesBreast(CharacterSkeleton hands, CharacterSkeleton target, float size)
+    private static bool HandTouchesBreast(CharacterSkeleton hands, CharacterSkeleton target, float size, bool hugging)
     {
-        var reach = 0.14f * size;
+        var reach = (hugging ? 0.08f : 0.11f) * size;
         var foundBone = false;
         foreach (var bone in BreastBones)
         {
             if (!target.TryFindBone(bone, out _, out var breast))
                 continue;
             foundBone = true;
-            if (HandNear(hands, breast, reach))
+            if (HandOnBreast(hands, target, breast, reach, size))
                 return true;
         }
 
@@ -203,7 +211,54 @@ internal sealed class PetDetector
 
         var forward = Vector3.Transform(Vector3.UnitZ, target.RootRotation);
         var estimated = chest + forward * (0.09f * size);
-        return HandNearFront(hands, target, estimated, reach, size);
+        return HandOnBreast(hands, target, estimated, reach, size);
+    }
+
+    private static bool MouthTouchesBreast(Vector3 mouth, CharacterSkeleton target, float size, Vector3 headTop, Vector3 targetMouth)
+    {
+        if (Vector3.Distance(mouth, headTop) <= 0.15f * size || Vector3.Distance(mouth, targetMouth) <= 0.12f * size)
+            return false;
+
+        var reach = 0.10f * size;
+        var foundBone = false;
+        foreach (var bone in BreastBones)
+        {
+            if (!target.TryFindBone(bone, out _, out var breast))
+                continue;
+            foundBone = true;
+            if (PointOnBreast(mouth, target, breast, reach, size))
+                return true;
+        }
+
+        if (foundBone || !target.TryFindBone("j_sebo_c", out _, out var chest))
+            return false;
+
+        var forward = Vector3.Transform(Vector3.UnitZ, target.RootRotation);
+        var estimated = chest + forward * (0.09f * size);
+        return PointOnBreast(mouth, target, estimated, reach, size);
+    }
+
+    private static bool HandOnBreast(CharacterSkeleton hands, CharacterSkeleton target, Vector3 breast, float reach, float size)
+    {
+        if (hands.TryFindBone("j_te_l", out _, out var left) && PointOnBreast(left, target, breast, reach, size))
+            return true;
+        return hands.TryFindBone("j_te_r", out _, out var right) && PointOnBreast(right, target, breast, reach, size);
+    }
+
+    private static bool PointOnBreast(Vector3 point, CharacterSkeleton target, Vector3 breast, float reach, float size)
+    {
+        if (Vector3.Distance(point, breast) > reach)
+            return false;
+
+        var forward = Vector3.Transform(Vector3.UnitZ, target.RootRotation);
+        if (Vector3.Dot(point - breast, forward) < -0.02f * size)
+            return false;
+
+        if (target.TryFindBone("j_sebo_c", out _, out var chest)
+            && Vector3.Distance(point, chest) + 0.01f * size < Vector3.Distance(point, breast))
+            return false;
+
+        return true;
     }
 
     private static bool HandTouchesGroin(CharacterSkeleton hands, CharacterSkeleton target, float size)
