@@ -102,6 +102,10 @@ public sealed class Plugin : IDalamudPlugin
 
     public string LastShareStatus { get; private set; } = "Copy your share link, or paste a friend's link and apply it to your target.";
 
+    public string LastApplyStatus { get; private set; } = "Change the settings, then press Apply settings.";
+
+    public int SettingsRevision { get; private set; }
+
     public string TargetLabel
     {
         get
@@ -133,10 +137,46 @@ public sealed class Plugin : IDalamudPlugin
             return false;
         }
 
-        Configuration.SharedProfiles[CharacterKey(target)] = settings;
+        var key = CharacterKey(target);
+        Configuration.SharedProfiles[key] = settings;
+        if (!Configuration.Whitelist.Contains(key))
+            Configuration.Whitelist.Add(key);
         Configuration.Save();
+        SettingsRevision++;
         LastShareStatus = $"Applied share link to {target.Name}.";
         return true;
+    }
+
+    public bool AddTargetToWhitelist()
+    {
+        var target = ShareTarget();
+        if (target == null)
+        {
+            LastApplyStatus = "Target another player first, then add them to the list.";
+            return false;
+        }
+
+        var key = CharacterKey(target);
+        if (!Configuration.Whitelist.Contains(key))
+            Configuration.Whitelist.Add(key);
+        Configuration.Save();
+        LastApplyStatus = $"Added {target.Name} to the selected players.";
+        return true;
+    }
+
+    public void RemoveWhitelist(string key)
+    {
+        if (!Configuration.Whitelist.Remove(key))
+            return;
+        Configuration.Save();
+        LastApplyStatus = "Removed that player from the selected list.";
+    }
+
+    public void ApplySettings()
+    {
+        Configuration.Save();
+        SettingsRevision++;
+        LastApplyStatus = "Settings applied.";
     }
 
     public void RemoveSharedProfile(string key)
@@ -271,7 +311,7 @@ public sealed class Plugin : IDalamudPlugin
                 lastTouches.TryGetValue(obj.Address, out var touch);
                 if (!tune.Enabled)
                     touch = TouchState.None;
-                var wagging = wagger.Apply(obj.Address, skeleton, touch, tune, dt, now, advance);
+                var wagging = wagger.Apply(obj.Address, skeleton, touch, tune, dt, now, advance, SettingsRevision);
 
                 if (objects.LocalPlayer?.Address == obj.Address)
                 {
@@ -346,12 +386,15 @@ public sealed class Plugin : IDalamudPlugin
     {
         if (objects.LocalPlayer?.Address == obj.Address)
             return ModTune.Default(Configuration);
-        if (obj is IPlayerCharacter player
-            && Configuration.SharedProfiles.TryGetValue(CharacterKey(player), out var shared))
+        if (obj is not IPlayerCharacter player)
+            return ModTune.Disabled;
+
+        var key = CharacterKey(player);
+        if (Configuration.WhitelistOnly && !Configuration.Whitelist.Contains(key))
+            return ModTune.Disabled;
+        if (Configuration.SharedProfiles.TryGetValue(key, out var shared))
             return ModTune.FromShared(shared);
-        if (obj.ObjectKind == ObjectKind.Pc)
-            return ModTune.SharedDefault;
-        return ModTune.Disabled;
+        return ModTune.SharedDefault;
     }
 
     private IPlayerCharacter? ShareTarget()

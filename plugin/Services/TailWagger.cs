@@ -24,7 +24,7 @@ internal sealed class TailWagger
         return false;
     }
 
-    public bool Apply(nint actor, CharacterSkeleton skeleton, TouchState touch, ModTune tune, float dt, float now, bool advance)
+    public bool Apply(nint actor, CharacterSkeleton skeleton, TouchState touch, ModTune tune, float dt, float now, bool advance, int settingsRevision = 0)
     {
         if (!states.TryGetValue(actor, out var state))
         {
@@ -43,12 +43,13 @@ internal sealed class TailWagger
             if (touch.Active)
                 state.Level = touch.Level;
 
-            if (touch.Active && (!state.Primed || state.Weight < 0.01f))
+            if (touch.Active && (!state.Primed || state.Weight < 0.01f || state.SettingsRevision != settingsRevision))
             {
                 state.Speed = target.Speed;
                 state.Width = target.Width;
                 state.Lift = target.Lift;
                 state.Primed = true;
+                state.SettingsRevision = settingsRevision;
             }
             else if (touch.Active)
             {
@@ -125,51 +126,64 @@ internal sealed class TailWagger
     {
         if (lift < 0.05f || chain.Count == 0)
             return;
-        if (!partial.TryModel(chain[0], out var pivot, out _))
-            return;
 
-        var bones = TailBonesToMove(partial, chain);
-        var tip = pivot - Vector3.UnitY;
-        var span = 0.05f;
-        foreach (var index in bones)
+        for (var i = 0; i < chain.Count; i++)
         {
-            if (!partial.TryModel(index, out var position, out _))
+            if (!partial.TryModel(chain[i], out var pivot, out _))
                 continue;
-            var distance = Vector3.Distance(position, pivot);
-            if (distance > span)
+
+            var tip = pivot - Vector3.UnitY;
+            var span = 0.05f;
+            for (var j = i; j < chain.Count; j++)
             {
-                span = distance;
-                tip = position;
+                if (!partial.TryModel(chain[j], out var position, out _))
+                    continue;
+                var distance = Vector3.Distance(position, pivot);
+                if (distance >= span)
+                {
+                    span = distance;
+                    tip = position;
+                }
             }
+
+            var along = tip - pivot;
+            if (along.LengthSquared() < 0.0001f)
+                along = -Vector3.UnitY;
+
+            var axis = Vector3.Cross(along, Vector3.UnitY);
+            if (axis.LengthSquared() < 0.0001f)
+                axis = Vector3.UnitX;
+            axis = Vector3.Normalize(axis);
+
+            var towardTip = chain.Count == 1 ? 1f : i / (float)(chain.Count - 1);
+            var angle = lift * (0.45f + 1.55f * towardTip) * MathF.PI / 180f;
+            var raised = pivot + Vector3.Transform(tip - pivot, Quaternion.CreateFromAxisAngle(axis, angle));
+            if (raised.Y < tip.Y)
+                angle = -angle;
+
+            RotateSubtree(partial, chain[i], pivot, Quaternion.CreateFromAxisAngle(axis, angle));
         }
 
-        var along = tip - pivot;
-        if (along.LengthSquared() < 0.0001f)
-            along = -Vector3.UnitY;
+        if (!partial.TryModel(chain[0], out var root, out _))
+            return;
 
-        var axis = Vector3.Cross(along, Vector3.UnitY);
-        if (axis.LengthSquared() < 0.0001f)
-            axis = Vector3.UnitX;
-        axis = Vector3.Normalize(axis);
+        var rise = lift / 40f * 0.28f * Math.Max(size, 0.35f);
+        var bones = TailBonesToMove(partial, chain);
+        var tipSpan = 0.05f;
+        foreach (var index in bones)
+        {
+            if (partial.TryModel(index, out var position, out _))
+                tipSpan = Math.Max(tipSpan, Vector3.Distance(position, root));
+        }
 
-        var angle = lift * 1.75f * MathF.PI / 180f;
-        var raised = pivot + Vector3.Transform(tip - pivot, Quaternion.CreateFromAxisAngle(axis, angle));
-        if (raised.Y < tip.Y)
-            angle = -angle;
-
-        var turn = Quaternion.CreateFromAxisAngle(axis, angle);
-        var rise = lift / 40f * 0.55f * Math.Max(size, 0.35f);
         foreach (var index in bones)
         {
             if (!partial.TryModel(index, out var position, out var rotation))
                 continue;
 
-            var moved = pivot + Vector3.Transform(position - pivot, turn);
-            var turned = Quaternion.Normalize(turn * rotation);
-            var distance = Vector3.Distance(moved, pivot);
-            var amount = Math.Clamp(distance / span, 0.2f, 1f);
-            moved.Y += rise * amount;
-            partial.WriteModel(index, moved, turned);
+            var amount = Math.Clamp(Vector3.Distance(position, root) / tipSpan, 0.15f, 1f);
+            position.Y += rise * amount;
+            partial.WriteModel(index, position, rotation);
         }
     }
 
@@ -230,6 +244,7 @@ internal sealed class TailWagger
         public float Width;
         public float Lift;
         public bool Primed;
+        public int SettingsRevision;
         public WagLevel Level = WagLevel.Normal;
     }
 }

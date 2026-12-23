@@ -27,7 +27,7 @@ internal sealed class ConfigWindow : Window
         var config = plugin.Configuration;
         var scale = Math.Max(1f, ImGui.GetFontSize() / 17f);
 
-        ImGui.TextWrapped("These settings apply to your character. Tails wag for kisses, head pets, hugs, breast grabs, and touches below. Choose how each reaction looks, then open Slow, Normal, or Hyped to set the motion.");
+        ImGui.TextWrapped("These settings apply to your character. Tails wag for kisses, head pets, hugs, breast grabs, and touches below. Choose how each reaction looks, then open Slow, Normal, or Hyped to set the motion. Press Apply settings when you are done.");
         ImGui.Spacing();
         DrawStatus(plugin.LastTouchStatus);
         DrawStatus(plugin.LastTailStatus);
@@ -47,6 +47,34 @@ internal sealed class ConfigWindow : Window
         {
             config.IncludeNpcs = npcs;
             config.Save();
+        }
+
+        var whitelistOnly = config.WhitelistOnly;
+        if (ImGui.Checkbox("Only wag selected players", ref whitelistOnly))
+        {
+            config.WhitelistOnly = whitelistOnly;
+            config.Save();
+        }
+
+        ImGui.TextWrapped(whitelistOnly
+            ? "Your own tail always uses your settings. Other players wag only if they are on this list."
+            : "Your own tail always uses your settings. Other players still wag on your screen with default or shared settings.");
+        ImGui.Spacing();
+        DrawStatus(plugin.TargetLabel);
+        if (ImGui.Button("Add target to selected players", new Vector2(-1, 0)))
+            plugin.AddTargetToWhitelist();
+
+        if (config.Whitelist.Count > 0)
+        {
+            ImGui.Spacing();
+            foreach (var key in config.Whitelist.ToList())
+            {
+                var at = key.IndexOf('@');
+                ImGui.TextUnformatted(at > 0 ? key[..at] : key);
+                ImGui.SameLine();
+                if (ImGui.SmallButton($"Remove##white-{key}"))
+                    plugin.RemoveWhitelist(key);
+            }
         }
 
         ImGui.Spacing();
@@ -119,6 +147,14 @@ internal sealed class ConfigWindow : Window
                     plugin.RemoveSharedProfile(key);
             }
         }
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+        if (ImGui.Button("Apply settings", new Vector2(-1, 0)))
+            plugin.ApplySettings();
+        ImGui.Spacing();
+        DrawStatus(plugin.LastApplyStatus);
     }
 
     private static void DrawStatus(string text)

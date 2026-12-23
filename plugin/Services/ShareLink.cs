@@ -63,15 +63,15 @@ public sealed class SharedWagSettings
     public WagLevel HugWag { get; set; } = WagLevel.Normal;
     public WagLevel BreastWag { get; set; } = WagLevel.Normal;
     public WagLevel GroinWag { get; set; } = WagLevel.Normal;
-    public float SlowSpeed { get; set; } = 1.25f;
-    public float SlowWidth { get; set; } = 22f;
-    public float SlowLift { get; set; } = 8f;
-    public float NormalSpeed { get; set; } = 2.4f;
-    public float NormalWidth { get; set; } = 34f;
-    public float NormalLift { get; set; } = 16f;
-    public float HypedSpeed { get; set; } = 4.1f;
-    public float HypedWidth { get; set; } = 48f;
-    public float HypedLift { get; set; } = 26f;
+    public float SlowSpeed { get; set; } = 0.7f;
+    public float SlowWidth { get; set; } = 12f;
+    public float SlowLift { get; set; } = 6f;
+    public float NormalSpeed { get; set; } = 1.15f;
+    public float NormalWidth { get; set; } = 18f;
+    public float NormalLift { get; set; } = 12f;
+    public float HypedSpeed { get; set; } = 1.9f;
+    public float HypedWidth { get; set; } = 26f;
+    public float HypedLift { get; set; } = 20f;
 
     public static SharedWagSettings From(Configuration config) => new()
     {

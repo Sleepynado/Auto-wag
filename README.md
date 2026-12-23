@@ -13,7 +13,7 @@ Each reaction can be set to **Omit**, **Slow**, **Normal**, or **Hyped**:
 - Tail wag when breasts are grabbed
 - Tail wag when touched below
 
-Each Slow, Normal, and Hyped style also has a tail height slider. Higher values lift the tail more. Switching from one reaction to another eases into the new wag.
+Each Slow, Normal, and Hyped style also has a tail height slider. Higher values curl the tail up more. Switching from one reaction to another eases into the new wag.
 
 To use a friend's wag settings, copy their share link from `/autotailwag`, target their character, paste the link, and apply it. That stores a snapshot. If they change their settings later, they need to send a new link.
 
@@ -70,6 +70,7 @@ The plugin settings have the same choices, plus the wag speeds, widths, and tail
 
 - The tail needs the usual tail bones, such as `n_sippo_a` through `n_sippo_e`. Vanilla Miqo'te tails and most custom tails that use those bones will wag.
 - Your `/autotailwag` settings apply to your character.
-- Other players' tails still wag on your screen when Slappy shows the pet, kiss, hug, or touch. Apply their share link to use their settings. Without a share link, those tails use the default wag.
+- Other players' tails wag on your screen only if you add them to the selected players list. Apply their share link to use their settings.
+- After changing sliders or reactions, press **Apply settings**.
 - Other players see the wag on their own screen only if they also have this plugin, and Slappy sync so the pet, kiss, or hug shows on their screen.
 - If Penumbra is missing, turn off **Only wag while the Auto tail wag Penumbra mod is enabled** in `/autotailwag`.
