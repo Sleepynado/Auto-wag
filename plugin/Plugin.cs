@@ -363,7 +363,7 @@ public sealed class Plugin : IDalamudPlugin
 
                 var tune = TuneFor(obj);
                 var touch = tune.Enabled
-                    ? detector.Measure(obj, skeleton, Configuration, tune, dt)
+                    ? detector.Measure(obj, skeleton, Configuration, tune, dt, now)
                     : TouchState.None;
                 lastTouches[obj.Address] = touch;
 

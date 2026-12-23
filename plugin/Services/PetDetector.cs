@@ -35,6 +35,7 @@ internal sealed class PetDetector
     private readonly IObjectTable objects;
     private readonly SlappyInput slappy;
     private readonly Dictionary<nint, Dictionary<(nint Actor, int Side), Vector3>> lastHands = [];
+    private readonly Dictionary<nint, HoldState> holds = [];
     private bool localSelfLatch;
 
     public PetDetector(IObjectTable objects, SlappyInput slappy)
@@ -43,7 +44,7 @@ internal sealed class PetDetector
         this.slappy = slappy;
     }
 
-    public TouchState Measure(IGameObject target, CharacterSkeleton targetSkeleton, Configuration config, ModTune tune, float dt)
+    public TouchState Measure(IGameObject target, CharacterSkeleton targetSkeleton, Configuration config, ModTune tune, float dt, float now)
     {
         if (!targetSkeleton.TryHeadTop(out var headTop) || !targetSkeleton.TryFindBone("j_kao", out _, out var head))
             return TouchState.None;
@@ -59,6 +60,7 @@ internal sealed class PetDetector
         var kissing = false;
         var hugged = false;
         var breast = false;
+        var breastKiss = false;
         var groin = false;
         var hasTargetMouth = targetSkeleton.TryMouth(out var targetMouth);
 
@@ -104,10 +106,13 @@ internal sealed class PetDetector
                 }
 
                 if (tune.Breast != WagLevel.Omit && MouthTouchesBreast(otherMouth, targetSkeleton, size, headTop, hasTargetMouth ? targetMouth : headTop))
+                {
                     breast = true;
+                    breastKiss = true;
+                }
             }
 
-            if (tune.Breast != WagLevel.Omit && HandTouchesBreast(otherSkeleton, targetSkeleton, size, hugging))
+            if (tune.Breast != WagLevel.Omit && !hugging && HandTouchesBreast(otherSkeleton, targetSkeleton, size))
                 breast = true;
 
             if (tune.Groin != WagLevel.Omit && HandTouchesGroin(otherSkeleton, targetSkeleton, size))
@@ -124,7 +129,7 @@ internal sealed class PetDetector
         var selfHead = false;
         if (allowSelf)
         {
-            if (tune.Breast != WagLevel.Omit && HandTouchesBreast(targetSkeleton, targetSkeleton, size, hugging: false))
+            if (tune.Breast != WagLevel.Omit && HandTouchesBreast(targetSkeleton, targetSkeleton, size))
             {
                 breast = true;
                 selfBreast = true;
@@ -167,6 +172,28 @@ internal sealed class PetDetector
             resting = false;
         }
 
+        if (!holds.TryGetValue(target.Address, out var hold))
+        {
+            hold = new HoldState();
+            holds[target.Address] = hold;
+        }
+
+        if (breast)
+            hold.BreastUntil = now + 0.28f;
+        else if (now < hold.BreastUntil)
+            breast = true;
+
+        if (hugged)
+            hold.HugUntil = now + 0.28f;
+        else if (now < hold.HugUntil)
+            hugged = true;
+
+        if (hugged && !selfBreast && !breastKiss)
+        {
+            breast = false;
+            hold.BreastUntil = 0f;
+        }
+
         var level = WagLevel.Omit;
         if (resting)
             level = WagLevels.Max(level, tune.Rest);
@@ -191,11 +218,13 @@ internal sealed class PetDetector
     {
         foreach (var key in lastHands.Keys.Where(k => !alive.Contains(k)).ToList())
             lastHands.Remove(key);
+        foreach (var key in holds.Keys.Where(k => !alive.Contains(k)).ToList())
+            holds.Remove(key);
     }
 
-    private static bool HandTouchesBreast(CharacterSkeleton hands, CharacterSkeleton target, float size, bool hugging)
+    private static bool HandTouchesBreast(CharacterSkeleton hands, CharacterSkeleton target, float size)
     {
-        var reach = (hugging ? 0.08f : 0.11f) * size;
+        var reach = 0.11f * size;
         var foundBone = false;
         foreach (var bone in BreastBones)
         {
@@ -401,4 +430,10 @@ internal readonly record struct TouchState(
     bool Groin)
 {
     public static TouchState None { get; } = new(false, 0f, WagLevel.Omit, false, false, false, false, false, false, false);
+}
+
+internal sealed class HoldState
+{
+    public float BreastUntil;
+    public float HugUntil;
 }
