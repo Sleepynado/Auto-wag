@@ -109,6 +109,14 @@ public sealed class Plugin : IDalamudPlugin
 
     public string LastCrawlStatus => crawl.Status;
 
+    public string LastLeashHolder => leashDetector.HolderLabel;
+
+    public string LastLeashedPlayer => leashDetector.LeashedLabel;
+
+    public string LastLeashCarry => leashDetector.CarryLabel;
+
+    public string LastLeashRole => leashDetector.LocalRoleLabel;
+
     public string LastTailStatus { get; private set; } = "Tail bones have not been checked yet.";
 
     public string LastShareStatus { get; private set; } = "Copy your share link, or paste a friend's link and apply it to your target.";

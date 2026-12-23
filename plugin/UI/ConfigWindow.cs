@@ -32,6 +32,10 @@ internal sealed class ConfigWindow : Window
         DrawStatus(plugin.LastTouchStatus);
         DrawStatus(plugin.LastTailStatus);
         DrawStatus(plugin.LastCrawlStatus);
+        DrawStatus(plugin.LastLeashHolder);
+        DrawStatus(plugin.LastLeashedPlayer);
+        DrawStatus(plugin.LastLeashCarry);
+        DrawStatus(plugin.LastLeashRole);
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
@@ -57,7 +61,7 @@ internal sealed class ConfigWindow : Window
             config.Save();
         }
 
-        ImGui.TextWrapped("When a Slappy leash is on you, [Feri] Craaawl turns on and you are put on the default idle pose so the crawl idle can play. The leash can sit anywhere on the body. When the leash comes off, the crawl mod and your previous pose go back.");
+        ImGui.TextWrapped("Crawl turns on only when a Leash Holder and a different Leashed player are both marked. Carrying the leash in both hands does not start crawl. The holder never crawls. The leashed player keeps crawling until the clip has been off their body for more than 5 seconds. A Slappy touch from the holder does not change those roles. The lines above show the current marks.");
         ImGui.Spacing();
 
         var whitelistOnly = config.WhitelistOnly;
