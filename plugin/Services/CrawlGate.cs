@@ -27,6 +27,8 @@ internal sealed class CrawlGate
     private EmoteController.PoseType savedPoseType;
     private byte savedPose;
     private DateTime nextPoseCheck = DateTime.MinValue;
+    private DateTime seenSince = DateTime.MinValue;
+    private DateTime goneSince = DateTime.MinValue;
 
     public CrawlGate(IDalamudPluginInterface pluginInterface, IPluginLog log)
     {
@@ -44,20 +46,44 @@ internal sealed class CrawlGate
     {
         if (local == null || local.Address == 0 || gpose || !enabled)
         {
+            seenSince = DateTime.MinValue;
+            goneSince = DateTime.MinValue;
             Release(local);
             Status = enabled ? "Crawl on leash is waiting." : "Crawl on leash is turned off.";
             return;
         }
 
-        if (!leashed)
+        var now = DateTime.UtcNow;
+        if (leashed)
+        {
+            goneSince = DateTime.MinValue;
+            if (seenSince == DateTime.MinValue)
+                seenSince = now;
+        }
+        else
+        {
+            seenSince = DateTime.MinValue;
+            if (goneSince == DateTime.MinValue)
+                goneSince = now;
+        }
+
+        if (!applied)
+        {
+            if (!leashed || now - seenSince < TimeSpan.FromSeconds(0.25))
+            {
+                Status = "Not leashed.";
+                return;
+            }
+
+            if (!EnableMod(local))
+                return;
+        }
+        else if (!leashed && now - goneSince >= TimeSpan.FromSeconds(1.0))
         {
             Release(local);
             Status = "Not leashed.";
             return;
         }
-
-        if (!applied && !EnableMod(local))
-            return;
 
         ForceIdle(local);
         Status = "Leashed: crawling.";
@@ -114,7 +140,7 @@ internal sealed class CrawlGate
                 return false;
             }
 
-            redrawObject.Invoke(local.ObjectIndex, RedrawType.Redraw);
+            Redraw(local);
             applied = true;
             return true;
         }
@@ -131,13 +157,16 @@ internal sealed class CrawlGate
         try
         {
             removeTemporaryModSettings.Invoke(local.ObjectIndex, ModDirectory, TempKey, ModName);
-            redrawObject.Invoke(local.ObjectIndex, RedrawType.Redraw);
+            Redraw(local);
         }
         catch (Exception ex)
         {
             log.Debug(ex, "Could not turn the crawl mod back off.");
         }
     }
+
+    private void Redraw(IGameObject local)
+        => redrawObject.Invoke(local.ObjectIndex, RedrawType.Redraw);
 
     private (PenumbraApiEc Ec, (bool Enabled, int Priority, Dictionary<string, List<string>> Settings, bool Inherited, bool Temporary)? Settings) ReadSettings(Guid collectionId)
     {

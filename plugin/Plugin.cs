@@ -43,6 +43,7 @@ public sealed class Plugin : IDalamudPlugin
     private bool appliedThisFrame;
     private bool poseFresh = true;
     private bool detectedThisFrame;
+    private bool lastLocalLeashed;
 
     private unsafe delegate void UpdateAnimationsDelegate(Skeleton* first, float deltaTime);
 
@@ -362,7 +363,8 @@ public sealed class Plugin : IDalamudPlugin
             penumbra.Probe();
 
             var localTouched = false;
-            var localLeashed = false;
+            var localChecked = false;
+            var localLeashed = lastLocalLeashed;
             foreach (var obj in objects)
             {
                 if (obj == null || obj.Address == 0)
@@ -377,7 +379,11 @@ public sealed class Plugin : IDalamudPlugin
                     continue;
 
                 if (objects.LocalPlayer?.Address == obj.Address)
+                {
+                    localChecked = true;
                     localLeashed = leashDetector.IsLeashed(obj, skeleton, now);
+                    lastLocalLeashed = localLeashed;
+                }
 
                 var tune = TuneFor(obj);
                 var touch = tune.Enabled
@@ -394,6 +400,16 @@ public sealed class Plugin : IDalamudPlugin
 
             if (!localTouched)
                 LastTouchStatus = "No pet, kiss, hug, or touch right now.";
+
+            if (objects.LocalPlayer == null)
+            {
+                lastLocalLeashed = false;
+                localLeashed = false;
+            }
+            else if (!localChecked)
+            {
+                localLeashed = lastLocalLeashed;
+            }
 
             crawl.Update(objects.LocalPlayer, localLeashed, Configuration.CrawlWhenLeashed, clientState.IsGPosing);
         }

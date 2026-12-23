@@ -17,7 +17,7 @@ Each Slow, Normal, and Hyped style has a tail height slider and a tail curl slid
 
 Idle poses such as crossed arms or `/doze` do not start a wag. Touching yourself starts a wag while you use Slappy, such as holding Alt and clicking, or Ctrl and clicking. Someone else petting, kissing, hugging, or touching you still starts a wag.
 
-When a Slappy leash is on you, **[Feri] Craaawl** turns on and you are put on the default idle pose, because that is the pose the crawl idle uses. The leash can be on the throat, a dragged skin spot, the plug, or another clip point. When the leash comes off, the crawl mod turns back off and your previous pose returns. This needs Penumbra and **[Feri] Craaawl** installed. You can turn it off in `/autotailwag`.
+When a Slappy leash is on you, **[Feri] Craaawl** turns on and you are put on the default idle pose, because that is the pose the crawl idle uses. The leash can be on the throat, a dragged skin spot, the plug, or another clip point. Carrying a free leash does not start crawl. When the leash comes off, the crawl mod turns back off and your previous pose returns. This needs Penumbra and **[Feri] Craaawl** installed. You can turn it off in `/autotailwag`.
 
 To use a friend's wag settings, copy their share link from `/autotailwag`, target their character, paste the link, and apply it. That stores a snapshot. If they change their settings later, they need to send a new link.
 

@@ -36,7 +36,7 @@ internal sealed class LeashDetector
     {
         var seen = SeesLeash(local, localSkeleton);
         if (seen)
-            heldUntil = now + 0.35f;
+            heldUntil = now + 1.0f;
         return seen || now < heldUntil;
     }
 
@@ -66,29 +66,33 @@ internal sealed class LeashDetector
         var reach = 0.48f * size;
         if (!TryClosestEnd(leash, localSkeleton, out var end, out var localDistance) || localDistance > reach)
             return false;
-
-        var handleOnLocal = leash.TryFindBone("j_leash_15", out _, out var handle)
-            && DistanceToBody(handle, localSkeleton) <= reach;
-        if (handleOnLocal && DistanceToBody(handle, localSkeleton) <= localDistance + 0.12f * size)
+        if (!leash.TryFindBone("j_leash_15", out _, out var handle))
             return false;
 
+        var handleOnLocal = DistanceToBody(handle, localSkeleton);
+        if (handleOnLocal <= reach)
+            return false;
+
+        var handleOnOther = float.MaxValue;
         foreach (var other in objects)
         {
             if (other == null || other.Address == 0 || other.Address == local.Address)
                 continue;
             if (other.ObjectKind is not (ObjectKind.Pc or ObjectKind.BattleNpc or ObjectKind.EventNpc))
                 continue;
-            if (Vector3.Distance(other.Position, local.Position) > 3.2f)
+            if (Vector3.Distance(other.Position, local.Position) > 6f)
                 continue;
             if (!SkeletonReader.TryRead(other.Address, out var otherSkeleton) || otherSkeleton == null)
                 continue;
             if (IsLeash(otherSkeleton))
                 continue;
+
+            handleOnOther = Math.Min(handleOnOther, DistanceToBody(handle, otherSkeleton));
             if (DistanceToBody(end, otherSkeleton) + 0.04f * size < localDistance)
                 return false;
         }
 
-        return true;
+        return handleOnOther + 0.08f * size < handleOnLocal;
     }
 
     private static bool TryClosestEnd(CharacterSkeleton leash, CharacterSkeleton body, out Vector3 end, out float distance)
