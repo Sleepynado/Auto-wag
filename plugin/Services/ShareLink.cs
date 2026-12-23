@@ -43,6 +43,13 @@ internal static class ShareLink
             var parsed = JsonSerializer.Deserialize<SharedWagSettings>(json);
             if (parsed == null)
                 return false;
+            if (parsed.SlowCurl == 0f && parsed.NormalCurl == 0f && parsed.HypedCurl == 0f)
+            {
+                parsed.SlowCurl = parsed.SlowLift;
+                parsed.NormalCurl = parsed.NormalLift;
+                parsed.HypedCurl = parsed.HypedLift;
+            }
+
             settings = parsed;
             return true;
         }
@@ -66,12 +73,15 @@ public sealed class SharedWagSettings
     public float SlowSpeed { get; set; } = 0.7f;
     public float SlowWidth { get; set; } = 12f;
     public float SlowLift { get; set; } = 6f;
+    public float SlowCurl { get; set; } = 5f;
     public float NormalSpeed { get; set; } = 1.15f;
     public float NormalWidth { get; set; } = 18f;
     public float NormalLift { get; set; } = 12f;
+    public float NormalCurl { get; set; } = 10f;
     public float HypedSpeed { get; set; } = 1.9f;
     public float HypedWidth { get; set; } = 26f;
     public float HypedLift { get; set; } = 20f;
+    public float HypedCurl { get; set; } = 16f;
 
     public static SharedWagSettings From(Configuration config) => new()
     {
@@ -85,18 +95,21 @@ public sealed class SharedWagSettings
         SlowSpeed = config.SlowSpeed,
         SlowWidth = config.SlowWidth,
         SlowLift = config.SlowLift,
+        SlowCurl = config.SlowCurl,
         NormalSpeed = config.NormalSpeed,
         NormalWidth = config.NormalWidth,
         NormalLift = config.NormalLift,
+        NormalCurl = config.NormalCurl,
         HypedSpeed = config.HypedSpeed,
         HypedWidth = config.HypedWidth,
         HypedLift = config.HypedLift,
+        HypedCurl = config.HypedCurl,
     };
 
     public WagStyle StyleFor(WagLevel level) => level switch
     {
-        WagLevel.Slow => new WagStyle(SlowSpeed, SlowWidth, SlowLift),
-        WagLevel.Hyped => new WagStyle(HypedSpeed, HypedWidth, HypedLift),
-        _ => new WagStyle(NormalSpeed, NormalWidth, NormalLift),
+        WagLevel.Slow => new WagStyle(SlowSpeed, SlowWidth, SlowLift, SlowCurl),
+        WagLevel.Hyped => new WagStyle(HypedSpeed, HypedWidth, HypedLift, HypedCurl),
+        _ => new WagStyle(NormalSpeed, NormalWidth, NormalLift, NormalCurl),
     };
 }

@@ -27,7 +27,7 @@ internal sealed class ConfigWindow : Window
         var config = plugin.Configuration;
         var scale = Math.Max(1f, ImGui.GetFontSize() / 17f);
 
-        ImGui.TextWrapped("These settings apply to your character. Tails wag for kisses, head pets, hugs, breast grabs, and touches below. Choose how each reaction looks, then open Slow, Normal, or Hyped to set the motion. Press Apply settings when you are done.");
+        ImGui.TextWrapped("These settings apply to your character. Tails wag for kisses, head pets, hugs, breast grabs, and touches below. Your own idle poses do not start a wag. Touching yourself counts while you use Slappy. Choose how each reaction looks, then open Slow, Normal, or Hyped to set the motion. Press Apply settings when you are done.");
         ImGui.Spacing();
         DrawStatus(plugin.LastTouchStatus);
         DrawStatus(plugin.LastTailStatus);
@@ -95,20 +95,23 @@ internal sealed class ConfigWindow : Window
         ImGui.TextUnformatted("Wag styles");
         ImGui.Spacing();
 
-        StyleSection("Slow", config.SlowSpeed, config.SlowWidth, config.SlowLift,
+        StyleSection("Slow", config.SlowSpeed, config.SlowWidth, config.SlowLift, config.SlowCurl,
             speed => config.SlowSpeed = speed,
             width => config.SlowWidth = width,
             lift => config.SlowLift = lift,
+            curl => config.SlowCurl = curl,
             scale);
-        StyleSection("Normal", config.NormalSpeed, config.NormalWidth, config.NormalLift,
+        StyleSection("Normal", config.NormalSpeed, config.NormalWidth, config.NormalLift, config.NormalCurl,
             speed => config.NormalSpeed = speed,
             width => config.NormalWidth = width,
             lift => config.NormalLift = lift,
+            curl => config.NormalCurl = curl,
             scale);
-        StyleSection("Hyped", config.HypedSpeed, config.HypedWidth, config.HypedLift,
+        StyleSection("Hyped", config.HypedSpeed, config.HypedWidth, config.HypedLift, config.HypedCurl,
             speed => config.HypedSpeed = speed,
             width => config.HypedWidth = width,
             lift => config.HypedLift = lift,
+            curl => config.HypedCurl = curl,
             scale);
 
         ImGui.Spacing();
@@ -183,9 +186,11 @@ internal sealed class ConfigWindow : Window
         float speed,
         float width,
         float lift,
+        float curl,
         Action<float> setSpeed,
         Action<float> setWidth,
         Action<float> setLift,
+        Action<float> setCurl,
         float scale)
     {
         ImGui.PushID(title);
@@ -199,6 +204,7 @@ internal sealed class ConfigWindow : Window
         Slider("Wag speed", speed, 0.3f, 7f, setSpeed);
         Slider("Left to right", width, 4f, 80f, setWidth);
         Slider("Tail height", lift, 0f, 40f, setLift);
+        Slider("Tail curl", curl, 0f, 40f, setCurl);
         ImGui.Unindent(8f * scale);
         ImGui.Spacing();
         ImGui.PopID();

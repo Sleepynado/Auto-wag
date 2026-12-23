@@ -53,6 +53,7 @@ public sealed class Plugin : IDalamudPlugin
         ITargetManager targets,
         IGameInteropProvider interop,
         ISigScanner scanner,
+        IKeyState keyState,
         IPluginLog log)
     {
         this.pluginInterface = pluginInterface;
@@ -74,7 +75,7 @@ public sealed class Plugin : IDalamudPlugin
             Configuration.RequirePenumbraMod = false;
             penumbra = PenumbraGate.Unavailable(log);
         }
-        detector = new PetDetector(objects);
+        detector = new PetDetector(objects, new SlappyInput(keyState, pluginInterface));
         configWindow = new ConfigWindow(this);
         windows.AddWindow(configWindow);
 

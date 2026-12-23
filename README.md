@@ -13,7 +13,9 @@ Each reaction can be set to **Omit**, **Slow**, **Normal**, or **Hyped**:
 - Tail wag when breasts are grabbed
 - Tail wag when touched below
 
-Each Slow, Normal, and Hyped style also has a tail height slider. Higher values curl the tail up more. Switching from one reaction to another eases into the new wag.
+Each Slow, Normal, and Hyped style has a tail height slider and a tail curl slider. Higher height raises the tail. Higher curl bends the tail up like a happy dog. Switching from one reaction to another eases into the new wag.
+
+Idle poses such as crossed arms or `/doze` do not start a wag. Touching yourself starts a wag while you use Slappy, such as holding Alt and clicking, or Ctrl and clicking. Someone else petting, kissing, hugging, or touching you still starts a wag.
 
 To use a friend's wag settings, copy their share link from `/autotailwag`, target their character, paste the link, and apply it. That stores a snapshot. If they change their settings later, they need to send a new link.
 

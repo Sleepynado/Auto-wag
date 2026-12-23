@@ -33,11 +33,14 @@ internal sealed class PetDetector
     ];
 
     private readonly IObjectTable objects;
+    private readonly SlappyInput slappy;
     private readonly Dictionary<nint, Dictionary<(nint Actor, int Side), Vector3>> lastHands = [];
+    private bool localSelfLatch;
 
-    public PetDetector(IObjectTable objects)
+    public PetDetector(IObjectTable objects, SlappyInput slappy)
     {
         this.objects = objects;
+        this.slappy = slappy;
     }
 
     public TouchState Measure(IGameObject target, CharacterSkeleton targetSkeleton, Configuration config, ModTune tune, float dt)
@@ -103,17 +106,39 @@ internal sealed class PetDetector
                 groin = true;
         }
 
-        if (tune.Breast != WagLevel.Omit && HandTouchesBreast(targetSkeleton, targetSkeleton, size))
-            breast = true;
-        if (tune.Groin != WagLevel.Omit && HandTouchesGroin(targetSkeleton, targetSkeleton, size))
-            groin = true;
+        var local = objects.LocalPlayer?.Address == target.Address;
+        if (local && slappy.SelfTouchAllowed)
+            localSelfLatch = true;
 
-        if (tune.Rest != WagLevel.Omit || tune.Pet != WagLevel.Omit)
+        var allowSelf = local && localSelfLatch;
+        var selfBreast = false;
+        var selfGroin = false;
+        var selfHead = false;
+        if (allowSelf)
         {
-            var selfReach = 0.22f * size;
-            ConsiderHand(targetSkeleton, target.Address, 0, "j_te_l", head, headTop, selfReach, size, nowHands, ref resting, 0.08f);
-            ConsiderHand(targetSkeleton, target.Address, 1, "j_te_r", head, headTop, selfReach, size, nowHands, ref resting, 0.08f);
+            if (tune.Breast != WagLevel.Omit && HandTouchesBreast(targetSkeleton, targetSkeleton, size))
+            {
+                breast = true;
+                selfBreast = true;
+            }
+
+            if (tune.Groin != WagLevel.Omit && HandTouchesGroin(targetSkeleton, targetSkeleton, size))
+            {
+                groin = true;
+                selfGroin = true;
+            }
+
+            if (tune.Rest != WagLevel.Omit || tune.Pet != WagLevel.Omit)
+            {
+                var selfReach = 0.22f * size;
+                ConsiderHand(targetSkeleton, target.Address, 0, "j_te_l", head, headTop, selfReach, size, nowHands, ref resting, 0.08f);
+                ConsiderHand(targetSkeleton, target.Address, 1, "j_te_r", head, headTop, selfReach, size, nowHands, ref resting, 0.08f);
+                selfHead = nowHands.ContainsKey((target.Address, 0)) || nowHands.ContainsKey((target.Address, 1));
+            }
         }
+
+        if (local && !slappy.SelfTouchAllowed && !selfBreast && !selfGroin && !selfHead)
+            localSelfLatch = false;
 
         lastHands.TryGetValue(target.Address, out var previous);
         lastHands[target.Address] = nowHands;

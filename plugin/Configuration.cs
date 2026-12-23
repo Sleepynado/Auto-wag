@@ -7,7 +7,7 @@ namespace AutoTailWag;
 [Serializable]
 public sealed class Configuration : IPluginConfiguration
 {
-    public int Version { get; set; } = 5;
+    public int Version { get; set; } = 6;
     public bool Enabled { get; set; } = true;
     public bool RequirePenumbraMod { get; set; }
     public bool IncludeNpcs { get; set; } = true;
@@ -22,12 +22,15 @@ public sealed class Configuration : IPluginConfiguration
     public float SlowSpeed { get; set; } = 0.7f;
     public float SlowWidth { get; set; } = 12f;
     public float SlowLift { get; set; } = 6f;
+    public float SlowCurl { get; set; } = 5f;
     public float NormalSpeed { get; set; } = 1.15f;
     public float NormalWidth { get; set; } = 18f;
     public float NormalLift { get; set; } = 12f;
+    public float NormalCurl { get; set; } = 10f;
     public float HypedSpeed { get; set; } = 1.9f;
     public float HypedWidth { get; set; } = 26f;
     public float HypedLift { get; set; } = 20f;
+    public float HypedCurl { get; set; } = 16f;
     public float SlowFrequency { get; set; } = 1.25f;
     public float FastFrequency { get; set; } = 4.1f;
     public float SlowAmplitude { get; set; } = 22f;
@@ -44,13 +47,36 @@ public sealed class Configuration : IPluginConfiguration
         pluginInterface = pi;
         SharedProfiles ??= [];
         Whitelist ??= [];
-        if (Version >= 5)
+        if (Version >= 6)
             return;
+
+        if (Version >= 5)
+        {
+            SlowCurl = SlowLift;
+            NormalCurl = NormalLift;
+            HypedCurl = HypedLift;
+            foreach (var profile in SharedProfiles.Values)
+            {
+                if (profile.SlowCurl == 0f && profile.NormalCurl == 0f && profile.HypedCurl == 0f)
+                {
+                    profile.SlowCurl = profile.SlowLift;
+                    profile.NormalCurl = profile.NormalLift;
+                    profile.HypedCurl = profile.HypedLift;
+                }
+            }
+
+            Version = 6;
+            Save();
+            return;
+        }
 
         if (Version >= 4)
         {
             WhitelistOnly = true;
-            Version = 5;
+            SlowCurl = SlowLift;
+            NormalCurl = NormalLift;
+            HypedCurl = HypedLift;
+            Version = 6;
             Save();
             return;
         }
@@ -60,7 +86,10 @@ public sealed class Configuration : IPluginConfiguration
             BreastWag = WagLevel.Normal;
             GroinWag = WagLevel.Normal;
             WhitelistOnly = true;
-            Version = 5;
+            SlowCurl = SlowLift;
+            NormalCurl = NormalLift;
+            HypedCurl = HypedLift;
+            Version = 6;
             Save();
             return;
         }
@@ -90,18 +119,21 @@ public sealed class Configuration : IPluginConfiguration
         BreastWag = WagLevel.Normal;
         GroinWag = WagLevel.Normal;
         WhitelistOnly = true;
-        Version = 5;
+        SlowCurl = SlowLift;
+        NormalCurl = NormalLift;
+        HypedCurl = HypedLift;
+        Version = 6;
         Save();
     }
 
     public WagStyle StyleFor(WagLevel level) => level switch
     {
-        WagLevel.Slow => new WagStyle(SlowSpeed, SlowWidth, SlowLift),
-        WagLevel.Hyped => new WagStyle(HypedSpeed, HypedWidth, HypedLift),
-        _ => new WagStyle(NormalSpeed, NormalWidth, NormalLift),
+        WagLevel.Slow => new WagStyle(SlowSpeed, SlowWidth, SlowLift, SlowCurl),
+        WagLevel.Hyped => new WagStyle(HypedSpeed, HypedWidth, HypedLift, HypedCurl),
+        _ => new WagStyle(NormalSpeed, NormalWidth, NormalLift, NormalCurl),
     };
 
     public void Save() => pluginInterface?.SavePluginConfig(this);
 }
 
-public readonly record struct WagStyle(float Speed, float Width, float Lift);
+public readonly record struct WagStyle(float Speed, float Width, float Lift, float Curl);
