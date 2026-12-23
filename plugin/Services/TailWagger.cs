@@ -32,18 +32,19 @@ internal sealed class TailWagger
             states[actor] = state;
         }
 
-        var target = touch.Active && tune.Enabled ? tune.StyleFor(touch.Level) : new WagStyle(state.Speed, state.Width, state.Lift, state.Curl);
+        var wagging = touch.Active && tune.Enabled && touch.Level != WagLevel.Omit;
+        var target = wagging ? tune.StyleFor(touch.Level) : new WagStyle(state.Speed, state.Width, state.Lift, state.Curl);
         if (advance)
         {
-            var targetWeight = touch.Active && tune.Enabled ? 1f : 0f;
+            var targetWeight = wagging ? 1f : 0f;
             var ease = 1f - MathF.Exp(-dt / 0.28f);
             state.Weight += (targetWeight - state.Weight) * ease;
-            state.Intensity += ((touch.Active ? touch.Intensity : 0f) - state.Intensity) * ease;
+            state.Intensity += ((wagging ? touch.Intensity : 0f) - state.Intensity) * ease;
 
-            if (touch.Active)
+            if (wagging)
                 state.Level = touch.Level;
 
-            if (touch.Active && (!state.Primed || state.Weight < 0.01f || state.SettingsRevision != settingsRevision))
+            if (wagging && (!state.Primed || state.Weight < 0.01f || state.SettingsRevision != settingsRevision))
             {
                 state.Speed = target.Speed;
                 state.Width = target.Width;
@@ -52,7 +53,7 @@ internal sealed class TailWagger
                 state.Primed = true;
                 state.SettingsRevision = settingsRevision;
             }
-            else if (touch.Active)
+            else if (wagging)
             {
                 state.Speed += (target.Speed - state.Speed) * ease;
                 state.Width += (target.Width - state.Width) * ease;

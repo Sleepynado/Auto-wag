@@ -13,29 +13,57 @@ internal sealed class ConfigWindow : Window
     public ConfigWindow(Plugin plugin) : base("Auto Tail Wag###AutoTailWagConfig")
     {
         this.plugin = plugin;
-        Size = new Vector2(440, 720);
+        Size = new Vector2(460, 680);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
         {
-            MinimumSize = new Vector2(340, 360),
+            MinimumSize = new Vector2(360, 360),
             MaximumSize = new Vector2(900, 1200),
         };
     }
 
     public override void Draw()
     {
-        var config = plugin.Configuration;
         var scale = Math.Max(1f, ImGui.GetFontSize() / 17f);
+        if (!ImGui.BeginTabBar("AutoTailWagTabs"))
+            return;
 
-        ImGui.TextWrapped("These settings apply to your character. Tails wag for kisses, head pets, hugs, breast grabs, and touches below. Your own idle poses do not start a wag. Touching yourself counts while you use Slappy. Choose how each reaction looks, then open Slow, Normal, or Hyped to set the motion. Press Apply settings when you are done.");
+        if (ImGui.BeginTabItem("General"))
+        {
+            DrawGeneral();
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Auto wag"))
+        {
+            DrawAutoWag(scale);
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Leash"))
+        {
+            DrawLeash();
+            ImGui.EndTabItem();
+        }
+
+        if (ImGui.BeginTabItem("Expressions"))
+        {
+            DrawExpressions();
+            ImGui.EndTabItem();
+        }
+
+        ImGui.EndTabBar();
+    }
+
+    private void DrawGeneral()
+    {
+        var config = plugin.Configuration;
+        ImGui.TextWrapped("These settings apply to your character. The dashboard shows what the plugin sees right now. Other tabs hold the wag, leash, and expression choices.");
         ImGui.Spacing();
         DrawStatus(plugin.LastTouchStatus);
         DrawStatus(plugin.LastTailStatus);
         DrawStatus(plugin.LastCrawlStatus);
-        DrawStatus(plugin.LastLeashHolder);
-        DrawStatus(plugin.LastLeashedPlayer);
-        DrawStatus(plugin.LastLeashCarry);
-        DrawStatus(plugin.LastLeashRole);
+        DrawStatus(plugin.LastExpressionStatus);
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
@@ -53,16 +81,6 @@ internal sealed class ConfigWindow : Window
             config.IncludeNpcs = npcs;
             config.Save();
         }
-
-        var crawlWhenLeashed = config.CrawlWhenLeashed;
-        if (ImGui.Checkbox("Crawl while leashed by Slappy", ref crawlWhenLeashed))
-        {
-            config.CrawlWhenLeashed = crawlWhenLeashed;
-            config.Save();
-        }
-
-        ImGui.TextWrapped("Crawl turns on only when a Leash Holder and a different Leashed player are both marked. Carrying the leash in both hands does not start crawl. The holder never crawls. The leashed player keeps crawling until the clip has been off their body for more than 5 seconds. A Slappy touch from the holder does not change those roles. The lines above show the current marks.");
-        ImGui.Spacing();
 
         var whitelistOnly = config.WhitelistOnly;
         if (ImGui.Checkbox("Only wag selected players", ref whitelistOnly))
@@ -91,43 +109,6 @@ internal sealed class ConfigWindow : Window
                     plugin.RemoveWhitelist(key);
             }
         }
-
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-        ImGui.TextUnformatted("Reactions");
-        ImGui.Spacing();
-        Combo("Kissing", config.KissWag, v => config.KissWag = v);
-        Combo("Hand resting on head", config.RestWag, v => config.RestWag = v);
-        Combo("Hand petting head", config.PetWag, v => config.PetWag = v);
-        Combo("Hugging", config.HugWag, v => config.HugWag = v);
-        Combo("Breasts grabbed or kissed", config.BreastWag, v => config.BreastWag = v);
-        Combo("Touched below", config.GroinWag, v => config.GroinWag = v);
-
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-        ImGui.TextUnformatted("Wag styles");
-        ImGui.Spacing();
-
-        StyleSection("Slow", config.SlowSpeed, config.SlowWidth, config.SlowLift, config.SlowCurl,
-            speed => config.SlowSpeed = speed,
-            width => config.SlowWidth = width,
-            lift => config.SlowLift = lift,
-            curl => config.SlowCurl = curl,
-            scale);
-        StyleSection("Normal", config.NormalSpeed, config.NormalWidth, config.NormalLift, config.NormalCurl,
-            speed => config.NormalSpeed = speed,
-            width => config.NormalWidth = width,
-            lift => config.NormalLift = lift,
-            curl => config.NormalCurl = curl,
-            scale);
-        StyleSection("Hyped", config.HypedSpeed, config.HypedWidth, config.HypedLift, config.HypedCurl,
-            speed => config.HypedSpeed = speed,
-            width => config.HypedWidth = width,
-            lift => config.HypedLift = lift,
-            curl => config.HypedCurl = curl,
-            scale);
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -175,6 +156,102 @@ internal sealed class ConfigWindow : Window
         DrawStatus(plugin.LastApplyStatus);
     }
 
+    private void DrawAutoWag(float scale)
+    {
+        var config = plugin.Configuration;
+        ImGui.TextWrapped("Choose how each touch makes the tail wag. Open Slow, Normal, or Hyped to set the motion. Idle poses do not start a wag. Touching yourself counts while you use Slappy.");
+        ImGui.Spacing();
+        DrawStatus(plugin.LastTouchStatus);
+        DrawStatus(plugin.LastTailStatus);
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+        ImGui.TextUnformatted("Reactions");
+        ImGui.Spacing();
+        Combo("Kissing", config.KissWag, v => config.KissWag = v);
+        Combo("Hand resting on head", config.RestWag, v => config.RestWag = v);
+        Combo("Hand petting head", config.PetWag, v => config.PetWag = v);
+        Combo("Hugging", config.HugWag, v => config.HugWag = v);
+        Combo("Breasts grabbed or kissed", config.BreastWag, v => config.BreastWag = v);
+        Combo("Touched below", config.GroinWag, v => config.GroinWag = v);
+
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+        ImGui.TextUnformatted("Wag styles");
+        ImGui.Spacing();
+
+        StyleSection("Slow", config.SlowSpeed, config.SlowWidth, config.SlowLift, config.SlowCurl,
+            speed => config.SlowSpeed = speed,
+            width => config.SlowWidth = width,
+            lift => config.SlowLift = lift,
+            curl => config.SlowCurl = curl,
+            scale);
+        StyleSection("Normal", config.NormalSpeed, config.NormalWidth, config.NormalLift, config.NormalCurl,
+            speed => config.NormalSpeed = speed,
+            width => config.NormalWidth = width,
+            lift => config.NormalLift = lift,
+            curl => config.NormalCurl = curl,
+            scale);
+        StyleSection("Hyped", config.HypedSpeed, config.HypedWidth, config.HypedLift, config.HypedCurl,
+            speed => config.HypedSpeed = speed,
+            width => config.HypedWidth = width,
+            lift => config.HypedLift = lift,
+            curl => config.HypedCurl = curl,
+            scale);
+    }
+
+    private void DrawLeash()
+    {
+        var config = plugin.Configuration;
+        ImGui.TextWrapped("Crawl turns on only when a Leash Holder and a different Leashed player are both marked. Carrying the leash in both hands does not start crawl.");
+        ImGui.Spacing();
+        DrawStatus(plugin.LastCrawlStatus);
+        DrawStatus(plugin.LastLeashHolder);
+        DrawStatus(plugin.LastLeashedPlayer);
+        DrawStatus(plugin.LastLeashCarry);
+        DrawStatus(plugin.LastLeashRole);
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+
+        var crawlWhenLeashed = config.CrawlWhenLeashed;
+        if (ImGui.Checkbox("Crawl while leashed by Slappy", ref crawlWhenLeashed))
+        {
+            config.CrawlWhenLeashed = crawlWhenLeashed;
+            config.Save();
+        }
+
+        ImGui.TextWrapped("The holder never crawls. The leashed player keeps crawling until the clip has been off their body for more than 5 seconds. A Slappy touch from the holder does not change those roles. When the leash comes off, the crawl mod and your previous pose go back.");
+    }
+
+    private void DrawExpressions()
+    {
+        var config = plugin.Configuration;
+        ImGui.TextWrapped("Pick a facial expression for each touch. The expression stays on while that touch lasts, then your previous face returns. These choices apply to your character.");
+        ImGui.Spacing();
+        DrawStatus(plugin.LastTouchStatus);
+        DrawStatus(plugin.LastExpressionStatus);
+        ImGui.Spacing();
+        ImGui.Separator();
+        ImGui.Spacing();
+
+        var expressionsEnabled = config.ExpressionsEnabled;
+        if (ImGui.Checkbox("Enable expressions on touch", ref expressionsEnabled))
+        {
+            config.ExpressionsEnabled = expressionsEnabled;
+            config.Save();
+        }
+
+        ImGui.Spacing();
+        FaceCombo("Kissing", config.KissFace, v => config.KissFace = v);
+        FaceCombo("Hand resting on head", config.RestFace, v => config.RestFace = v);
+        FaceCombo("Hand petting head", config.PetFace, v => config.PetFace = v);
+        FaceCombo("Hugging", config.HugFace, v => config.HugFace = v);
+        FaceCombo("Breasts grabbed or kissed", config.BreastFace, v => config.BreastFace = v);
+        FaceCombo("Touched below", config.GroinFace, v => config.GroinFace = v);
+    }
+
     private static void DrawStatus(string text)
     {
         ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.82f, 0.86f, 0.92f, 1f));
@@ -184,15 +261,33 @@ internal sealed class ConfigWindow : Window
 
     private void Combo(string label, WagLevel value, Action<WagLevel> set)
     {
+        ImGui.PushID(label);
         ImGui.TextUnformatted(label);
         ImGui.SetNextItemWidth(-1);
         var current = (int)value;
-        if (ImGui.Combo($"##{label}", ref current, WagLevels.Names, WagLevels.Names.Length))
+        if (ImGui.Combo("##wag", ref current, WagLevels.Names, WagLevels.Names.Length))
         {
             set((WagLevel)current);
             plugin.Configuration.Save();
         }
 
+        ImGui.PopID();
+        ImGui.Spacing();
+    }
+
+    private void FaceCombo(string label, FaceChoice value, Action<FaceChoice> set)
+    {
+        ImGui.PushID(label);
+        ImGui.TextUnformatted(label);
+        ImGui.SetNextItemWidth(-1);
+        var current = (int)value;
+        if (ImGui.Combo("##face", ref current, FaceChoices.Names, FaceChoices.Names.Length))
+        {
+            set((FaceChoice)current);
+            plugin.Configuration.Save();
+        }
+
+        ImGui.PopID();
         ImGui.Spacing();
     }
 

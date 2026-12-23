@@ -33,6 +33,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly PetDetector detector;
     private readonly LeashDetector leashDetector;
     private readonly CrawlGate crawl;
+    private readonly ExpressionGate expressions;
     private readonly TailWagger wagger = new();
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private readonly Dictionary<nint, TouchState> lastTouches = [];
@@ -84,6 +85,7 @@ public sealed class Plugin : IDalamudPlugin
         detector = new PetDetector(objects, new SlappyInput(keyState, pluginInterface));
         leashDetector = new LeashDetector(objects);
         crawl = new CrawlGate(pluginInterface, log);
+        expressions = new ExpressionGate(log);
         configWindow = new ConfigWindow(this);
         windows.AddWindow(configWindow);
 
@@ -116,6 +118,8 @@ public sealed class Plugin : IDalamudPlugin
     public string LastLeashCarry => leashDetector.CarryLabel;
 
     public string LastLeashRole => leashDetector.LocalRoleLabel;
+
+    public string LastExpressionStatus => expressions.Status;
 
     public string LastTailStatus { get; private set; } = "Tail bones have not been checked yet.";
 
@@ -213,6 +217,7 @@ public sealed class Plugin : IDalamudPlugin
         pluginInterface.UiBuilder.OpenConfigUi -= ToggleConfig;
         pluginInterface.UiBuilder.OpenMainUi -= ToggleConfig;
         crawl.Release(objects.LocalPlayer);
+        expressions.Release(objects.LocalPlayer);
         commandManager.RemoveHandler(Command);
         windows.RemoveAllWindows();
         updateHook?.Disable();
@@ -394,16 +399,20 @@ public sealed class Plugin : IDalamudPlugin
                 }
 
                 var tune = TuneFor(obj);
-                var touch = tune.Enabled
+                var local = objects.LocalPlayer?.Address == obj.Address;
+                var touch = tune.Enabled || (local && Configuration.ExpressionsEnabled)
                     ? detector.Measure(obj, skeleton, Configuration, tune, dt, now)
                     : TouchState.None;
                 lastTouches[obj.Address] = touch;
 
-                if (touch.Active && objects.LocalPlayer?.Address == obj.Address)
+                if (touch.Active && local)
                 {
                     localTouched = true;
                     LastTouchStatus = StatusFor(touch);
                 }
+
+                if (local)
+                    expressions.Update(obj, touch, Configuration, now, clientState.IsGPosing);
             }
 
             if (!localTouched)
@@ -413,6 +422,7 @@ public sealed class Plugin : IDalamudPlugin
             {
                 lastLocalLeashed = false;
                 localLeashed = false;
+                expressions.Release(null);
             }
             else if (!localChecked)
             {
@@ -458,6 +468,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         var pace = touch.Level switch
         {
+            WagLevel.Omit => "no wag",
             WagLevel.Slow => "slow wag",
             WagLevel.Hyped => "hyped wag",
             _ => "normal wag",

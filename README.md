@@ -15,9 +15,13 @@ Each reaction can be set to **Omit**, **Slow**, **Normal**, or **Hyped**:
 
 Each Slow, Normal, and Hyped style has a tail height slider and a tail curl slider. Higher height raises the tail. Higher curl bends the tail up like a happy dog. Switching from one reaction to another eases into the new wag.
 
+The same touches can also apply a facial expression to your character. Open `/autotailwag`, go to **Expressions**, and pick a face for kissing, a resting hand, petting, hugging, breasts, or a touch below. The expression stays on while that touch lasts, then your previous face returns.
+
 Idle poses such as crossed arms or `/doze` do not start a wag. Touching yourself starts a wag while you use Slappy, such as holding Alt and clicking, or Ctrl and clicking. Someone else petting, kissing, hugging, or touching you still starts a wag.
 
 When a Slappy leash is on you, **[Feri] Craaawl** turns on and you are put on the default idle pose, because that is the pose the crawl idle uses. The leash can be on the throat, a dragged skin spot, the plug, or another clip point. Crawl starts only when a Leash Holder and a different Leashed player are both marked. Carrying a free leash in both hands does not start crawl. The holder never crawls. The leashed player keeps crawling until the clip has been off their body for more than 5 seconds. A Slappy touch from the holder does not change those roles. `/autotailwag` shows the current holder, leashed player, carry state, and your role. When the leash comes off, the crawl mod turns back off and your previous pose returns. This needs Penumbra and **[Feri] Craaawl** installed. You can turn it off in `/autotailwag`.
+
+`/autotailwag` has four tabs: **General**, **Auto wag**, **Leash**, and **Expressions**.
 
 To use a friend's wag settings, copy their share link from `/autotailwag`, target their character, paste the link, and apply it. That stores a snapshot. If they change their settings later, they need to send a new link.
 

@@ -7,12 +7,19 @@ namespace AutoTailWag;
 [Serializable]
 public sealed class Configuration : IPluginConfiguration
 {
-    public int Version { get; set; } = 7;
+    public int Version { get; set; } = 8;
     public bool Enabled { get; set; } = true;
     public bool RequirePenumbraMod { get; set; }
     public bool IncludeNpcs { get; set; } = true;
     public bool WhitelistOnly { get; set; } = true;
     public bool CrawlWhenLeashed { get; set; } = true;
+    public bool ExpressionsEnabled { get; set; } = true;
+    public FaceChoice KissFace { get; set; } = FaceChoice.None;
+    public FaceChoice RestFace { get; set; } = FaceChoice.None;
+    public FaceChoice PetFace { get; set; } = FaceChoice.None;
+    public FaceChoice HugFace { get; set; } = FaceChoice.None;
+    public FaceChoice BreastFace { get; set; } = FaceChoice.None;
+    public FaceChoice GroinFace { get; set; } = FaceChoice.None;
     public List<string> Whitelist { get; set; } = [];
     public WagLevel KissWag { get; set; } = WagLevel.Normal;
     public WagLevel RestWag { get; set; } = WagLevel.Slow;
@@ -48,13 +55,21 @@ public sealed class Configuration : IPluginConfiguration
         pluginInterface = pi;
         SharedProfiles ??= [];
         Whitelist ??= [];
-        if (Version >= 7)
+        if (Version >= 8)
             return;
+
+        if (Version >= 7)
+        {
+            ExpressionsEnabled = true;
+            Version = 8;
+            Save();
+            return;
+        }
 
         if (Version >= 6)
         {
             CrawlWhenLeashed = true;
-            Version = 7;
+            Version = 8;
             Save();
             return;
         }
@@ -75,7 +90,7 @@ public sealed class Configuration : IPluginConfiguration
             }
 
             CrawlWhenLeashed = true;
-            Version = 7;
+            Version = 8;
             Save();
             return;
         }
@@ -87,7 +102,7 @@ public sealed class Configuration : IPluginConfiguration
             NormalCurl = NormalLift;
             HypedCurl = HypedLift;
             CrawlWhenLeashed = true;
-            Version = 7;
+            Version = 8;
             Save();
             return;
         }
@@ -101,7 +116,8 @@ public sealed class Configuration : IPluginConfiguration
             NormalCurl = NormalLift;
             HypedCurl = HypedLift;
             CrawlWhenLeashed = true;
-            Version = 7;
+            ExpressionsEnabled = true;
+            Version = 8;
             Save();
             return;
         }
@@ -135,7 +151,8 @@ public sealed class Configuration : IPluginConfiguration
         NormalCurl = NormalLift;
         HypedCurl = HypedLift;
         CrawlWhenLeashed = true;
-        Version = 7;
+        ExpressionsEnabled = true;
+        Version = 8;
         Save();
     }
 

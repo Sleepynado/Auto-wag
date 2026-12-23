@@ -80,48 +80,42 @@ internal sealed class PetDetector
             if (LeashDetector.IsLeash(otherSkeleton))
                 continue;
 
-            if (tune.Rest != WagLevel.Omit || tune.Pet != WagLevel.Omit)
-            {
-                ConsiderHand(otherSkeleton, other.Address, 0, "j_te_l", head, headTop, handReach, size, nowHands, ref resting);
-                ConsiderHand(otherSkeleton, other.Address, 1, "j_te_r", head, headTop, handReach, size, nowHands, ref resting);
-            }
+            ConsiderHand(otherSkeleton, other.Address, 0, "j_te_l", head, headTop, handReach, size, nowHands, ref resting);
+            ConsiderHand(otherSkeleton, other.Address, 1, "j_te_r", head, headTop, handReach, size, nowHands, ref resting);
 
             var hugging = IsHugging(otherSkeleton, targetSkeleton, other.Position, target.Position, size)
                 || IsHugging(targetSkeleton, otherSkeleton, target.Position, other.Position, otherSkeleton.Size);
-            if (tune.Hug != WagLevel.Omit && hugging)
+            if (hugging)
                 hugged = true;
 
             if (otherSkeleton.TryMouth(out var otherMouth))
             {
-                if (tune.Kiss != WagLevel.Omit)
+                var lipsReach = hugging ? 0.06f * size : lipReach;
+                var lipsClose = hasTargetMouth && Vector3.Distance(otherMouth, targetMouth) <= lipsReach;
+                if (lipsClose)
                 {
-                    var lipsReach = hugging ? 0.06f * size : lipReach;
-                    var lipsClose = hasTargetMouth && Vector3.Distance(otherMouth, targetMouth) <= lipsReach;
-                    if (lipsClose)
-                    {
-                        kissed = true;
-                        kissing = true;
-                        lipKiss = true;
-                    }
-                    else if (!hugging && MouthTouchesBody(targetSkeleton, otherMouth, kissReach, headTop))
-                        kissed = true;
-
-                    if (!hugging && hasTargetMouth && otherSkeleton.TryHeadTop(out var otherHeadTop)
-                        && MouthTouchesBody(otherSkeleton, targetMouth, kissReach, otherHeadTop))
-                        kissing = true;
+                    kissed = true;
+                    kissing = true;
+                    lipKiss = true;
                 }
+                else if (!hugging && MouthTouchesBody(targetSkeleton, otherMouth, kissReach, headTop))
+                    kissed = true;
 
-                if (tune.Breast != WagLevel.Omit && MouthTouchesBreast(otherMouth, targetSkeleton, size, headTop, hasTargetMouth ? targetMouth : headTop))
+                if (!hugging && hasTargetMouth && otherSkeleton.TryHeadTop(out var otherHeadTop)
+                    && MouthTouchesBody(otherSkeleton, targetMouth, kissReach, otherHeadTop))
+                    kissing = true;
+
+                if (MouthTouchesBreast(otherMouth, targetSkeleton, size, headTop, hasTargetMouth ? targetMouth : headTop))
                 {
                     breast = true;
                     breastKiss = true;
                 }
             }
 
-            if (tune.Breast != WagLevel.Omit && !hugging && HandTouchesBreast(otherSkeleton, targetSkeleton, size))
+            if (!hugging && HandTouchesBreast(otherSkeleton, targetSkeleton, size))
                 breast = true;
 
-            if (tune.Groin != WagLevel.Omit && HandTouchesGroin(otherSkeleton, targetSkeleton, size))
+            if (HandTouchesGroin(otherSkeleton, targetSkeleton, size))
                 groin = true;
         }
 
@@ -135,25 +129,22 @@ internal sealed class PetDetector
         var selfHead = false;
         if (allowSelf)
         {
-            if (tune.Breast != WagLevel.Omit && HandTouchesBreast(targetSkeleton, targetSkeleton, size))
+            if (HandTouchesBreast(targetSkeleton, targetSkeleton, size))
             {
                 breast = true;
                 selfBreast = true;
             }
 
-            if (tune.Groin != WagLevel.Omit && HandTouchesGroin(targetSkeleton, targetSkeleton, size))
+            if (HandTouchesGroin(targetSkeleton, targetSkeleton, size))
             {
                 groin = true;
                 selfGroin = true;
             }
 
-            if (tune.Rest != WagLevel.Omit || tune.Pet != WagLevel.Omit)
-            {
-                var selfReach = 0.22f * size;
-                ConsiderHand(targetSkeleton, target.Address, 0, "j_te_l", head, headTop, selfReach, size, nowHands, ref resting, 0.08f);
-                ConsiderHand(targetSkeleton, target.Address, 1, "j_te_r", head, headTop, selfReach, size, nowHands, ref resting, 0.08f);
-                selfHead = nowHands.ContainsKey((target.Address, 0)) || nowHands.ContainsKey((target.Address, 1));
-            }
+            var selfReach = 0.22f * size;
+            ConsiderHand(targetSkeleton, target.Address, 0, "j_te_l", head, headTop, selfReach, size, nowHands, ref resting, 0.08f);
+            ConsiderHand(targetSkeleton, target.Address, 1, "j_te_r", head, headTop, selfReach, size, nowHands, ref resting, 0.08f);
+            selfHead = nowHands.ContainsKey((target.Address, 0)) || nowHands.ContainsKey((target.Address, 1));
         }
 
         if (local && !slappy.SelfTouchAllowed && !selfBreast && !selfGroin && !selfHead)
@@ -220,7 +211,7 @@ internal sealed class PetDetector
         if (groin)
             level = WagLevels.Max(level, tune.Groin);
 
-        if (level == WagLevel.Omit)
+        if (!resting && !petting && !kissed && !kissing && !hugged && !breast && !groin)
             return TouchState.None;
 
         return new TouchState(true, WagLevels.Intensity(level), level, resting, petting, kissed, kissing, hugged, breast, groin);

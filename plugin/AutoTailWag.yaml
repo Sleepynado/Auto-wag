@@ -8,8 +8,8 @@ description: |
   The person who starts a kiss wags too.
   Petting your own head works too.
   Enable the Penumbra mod, then load this plugin.
-assembly_version: 1.5.5.0
-testing_assembly_version: 1.5.5.0
+assembly_version: 1.6.0.0
+testing_assembly_version: 1.6.0.0
 dalamud_api_level: 15
 applicable_version: any
 load_required_state: 0
@@ -23,6 +23,9 @@ tags:
   - penumbra
   - slappy
 changelog: |
+  1.6.0
+  - Each touch can apply a facial expression.
+  - The settings window has General, Auto wag, Leash, and Expressions tabs.
   1.5.5
   - Crawl starts only when a Leash Holder and a Leashed player are both marked.
   - Carrying the leash in both hands does not start crawl.
