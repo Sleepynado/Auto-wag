@@ -82,6 +82,8 @@ internal sealed class ConfigWindow : Window
             config.Save();
         }
 
+        DrawCrawlToggle(config);
+
         var whitelistOnly = config.WhitelistOnly;
         if (ImGui.Checkbox("Only wag selected players", ref whitelistOnly))
         {
@@ -204,25 +206,14 @@ internal sealed class ConfigWindow : Window
     private void DrawLeash()
     {
         var config = plugin.Configuration;
-        ImGui.TextWrapped("Crawl turns on only when a Leash Holder and a different Leashed player are both marked. Carrying the leash in both hands does not start crawl.");
+        DrawCrawlToggle(config);
+        ImGui.TextWrapped("Crawl turns on only when a Leash Holder and a different Leashed player are both marked. Carrying the leash in both hands does not start crawl. The holder never crawls. The leashed player keeps crawling until the clip has been off their body for more than 5 seconds. A Slappy touch from the holder does not change those roles. When the leash comes off, the crawl mod and your previous pose go back.");
         ImGui.Spacing();
         DrawStatus(plugin.LastCrawlStatus);
         DrawStatus(plugin.LastLeashHolder);
         DrawStatus(plugin.LastLeashedPlayer);
         DrawStatus(plugin.LastLeashCarry);
         DrawStatus(plugin.LastLeashRole);
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-
-        var crawlWhenLeashed = config.CrawlWhenLeashed;
-        if (ImGui.Checkbox("Crawl while leashed by Slappy", ref crawlWhenLeashed))
-        {
-            config.CrawlWhenLeashed = crawlWhenLeashed;
-            config.Save();
-        }
-
-        ImGui.TextWrapped("The holder never crawls. The leashed player keeps crawling until the clip has been off their body for more than 5 seconds. A Slappy touch from the holder does not change those roles. When the leash comes off, the crawl mod and your previous pose go back.");
     }
 
     private void DrawExpressions()
@@ -250,6 +241,21 @@ internal sealed class ConfigWindow : Window
         FaceCombo("Hugging", config.HugFace, v => config.HugFace = v);
         FaceCombo("Breasts grabbed or kissed", config.BreastFace, v => config.BreastFace = v);
         FaceCombo("Touched below", config.GroinFace, v => config.GroinFace = v);
+    }
+
+    private void DrawCrawlToggle(Configuration config)
+    {
+        var crawlWhenLeashed = config.CrawlWhenLeashed;
+        if (ImGui.Checkbox("Enable auto crawl while leashed", ref crawlWhenLeashed))
+        {
+            config.CrawlWhenLeashed = crawlWhenLeashed;
+            config.Save();
+        }
+
+        ImGui.TextWrapped(crawlWhenLeashed
+            ? "Auto crawl is on. Uncheck this to disable it."
+            : "Auto crawl is disabled.");
+        ImGui.Spacing();
     }
 
     private static void DrawStatus(string text)
